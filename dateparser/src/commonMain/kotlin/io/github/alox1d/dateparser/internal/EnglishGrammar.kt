@@ -37,10 +37,18 @@ internal object EnglishGrammar {
     private val amPm = Regex("$start(\\d{1,3})(?::(\\d{1,3}))?(?::(\\d{1,3}))?\\s*([ap])\\.?m\\.?$end", ignoreCase)
     // Validate complete numeric colon clocks next to recognized English date/time cues.
     // The legacy 24:30 rollover remains supported.
+    private val colonClock = "\\d+(?::\\d*)+"
+    private val clockTokenEnd = "(?![\\p{L}\\d:])"
     private val clockAfterCue = Regex(
-        "\\b(?:at|today|tomorrow|tomorow|yesterday)\\s+(\\d+(?::\\d*)+)(?![\\p{L}\\d:])",
+        "\\b(?:at|today|tomorrow|tomorow|yesterday)\\s+($colonClock)$clockTokenEnd",
         ignoreCase
     )
+    // Treat two explicit colon clocks as one range, even if a clock is malformed.
+    private val colonClockRange = Regex(
+        "$start(?:from|с)\\s+($colonClock)\\s+(?:to|until|до)\\s+($colonClock)$clockTokenEnd",
+        ignoreCase
+    )
+    private val rangeClockShape = Regex("[0-9]{1,2}:[0-9]{2}(?::[0-9]{1,2})?")
     private val nextPeriod = Regex("\\bnext\\s+(week|month|year)s?\\b", ignoreCase)
     private val dottedDate = Regex("$start(?<!\\d\\.)([+-]?\\d{1,2})\\.(\\d{2})\\.(\\d{1,4})(?!\\.\\d)$end")
     private val weekday = Regex("\\b(?:(on|next|every)\\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b", ignoreCase)
@@ -67,15 +75,11 @@ internal object EnglishGrammar {
         if (ambiguousAtHour.containsMatchIn(text) || trailingDateHour.containsMatchIn(text)) return REJECTED
         // An invalid clock must not leave behind an otherwise valid date-only match.
         // Validate the whole token: a prefix like 19:30 from 19:30:15:0 is misleading.
-        for (clock in clockAfterCue.findAll(text)) {
-            val parts = clock.groupValues[1].split(':')
-            if (parts.size !in 2..3 || parts[0].length > 3 || parts[1].length !in 1..2 ||
-                (parts.size == 3 && parts[2].length !in 1..2)) return REJECTED
-            val hour = parts[0].toIntOrNull()
-            val minute = parts[1].toIntOrNull()
-            val second = parts.getOrNull(2)?.toIntOrNull() ?: 0
-            if (hour == null || hour !in 0..24 || minute == null || minute !in 0..59 ||
-                second !in 0..59) return REJECTED
+        if (clockAfterCue.findAll(text).any { !isValidColonClock(it.groupValues[1]) }) return REJECTED
+        for (range in colonClockRange.findAll(text)) {
+            val (from, to) = range.destructured
+            if (!rangeClockShape.matches(from) || !isValidColonClock(from) ||
+                !rangeClockShape.matches(to) || !isValidColonClock(to)) return REJECTED
         }
         val referenceYear = referenceDate.year
         var rejected = false
@@ -183,5 +187,15 @@ internal object EnglishGrammar {
         result = nextPeriod.replace(result) { "in 1 ${it.groupValues[1].lowercase()}" }
         result = weekday.replace(result) { if (it.groupValues[1].isEmpty()) "on ${it.value}" else it.value }
         return compound.replace(result) { conjunction.replace(it.value, " ").replace("+", "") }
+    }
+
+    private fun isValidColonClock(value: String): Boolean {
+        val parts = value.split(':')
+        if (parts.size !in 2..3 || parts[0].length > 3 || parts[1].length !in 1..2 ||
+            (parts.size == 3 && parts[2].length !in 1..2)) return false
+        val hour = parts[0].toIntOrNull() ?: return false
+        val minute = parts[1].toIntOrNull() ?: return false
+        val second = parts.getOrNull(2)?.toIntOrNull() ?: 0
+        return hour in 0..24 && minute in 0..59 && second in 0..59
     }
 }
