@@ -29,6 +29,29 @@ class AuditRegressionTest {
             assertTrue(parse(text).isEmpty(), text)
         }
     }
+    @Test fun decoratedClockEndpointsCannotLeavePartialRanges() {
+        for (text in listOf(
+            "tomorrow from (17:00) to 19:61",
+            "tomorrow from 17:00 to (19:61)",
+            "tomorrow from 17:00 to -19:00",
+            "tomorrow from 5pm to 25:00",
+            "завтра с (17:00) до 19:61",
+            "завтра с 17:00 до (19:61)"
+        )) {
+            assertTrue(parse(text).isEmpty(), text)
+        }
+    }
+    @Test fun supportedClockSpellingsStillKeepBothRangeEndpoints() {
+        for ((text, end) in listOf(
+            "tomorrow from (17:00) to (19:30)" to "2024-02-29T19:30:00Z",
+            "tomorrow from 17:00 to 7:3 pm" to "2024-02-29T19:03:00Z",
+            "tomorrow from 5pm to 19:30:59" to "2024-02-29T19:30:59Z"
+        )) {
+            val match = parse(text).single()
+            assertEquals(Instant.parse("2024-02-29T17:00:00Z"), match.instant, text)
+            assertEquals(Instant.parse(end), match.endInstant, text)
+        }
+    }
     @Test fun explicitRangeCanStillEndAtHour24() {
         for (text in listOf("tomorrow from 17:00 to 24:30", "завтра с 17:00 до 24:30")) {
             val match = parse(text).single()

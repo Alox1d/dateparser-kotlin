@@ -45,7 +45,8 @@ internal object EnglishGrammar {
     )
     // Treat two explicit colon clocks as one range, even if a clock is malformed.
     private val colonClockRange = Regex(
-        "$start(?:from|с)\\s+($colonClock)\\s+(?:to|until|до)\\s+($colonClock)$clockTokenEnd",
+        "$start(?:from|с)\\s+(?:\\(\\s*)?([+-]?$colonClock)(?:\\s*\\))?\\s+" +
+            "(?:to|until|до)\\s+(?:\\(\\s*)?([+-]?$colonClock)$clockTokenEnd",
         ignoreCase
     )
     private val rangeClockShape = Regex("[0-9]{1,2}:[0-9]{2}(?::[0-9]{1,2})?")
@@ -76,11 +77,6 @@ internal object EnglishGrammar {
         // An invalid clock must not leave behind an otherwise valid date-only match.
         // Validate the whole token: a prefix like 19:30 from 19:30:15:0 is misleading.
         if (clockAfterCue.findAll(text).any { !isValidColonClock(it.groupValues[1]) }) return REJECTED
-        for (range in colonClockRange.findAll(text)) {
-            val (from, to) = range.destructured
-            if (!rangeClockShape.matches(from) || !isValidColonClock(from) ||
-                !rangeClockShape.matches(to) || !isValidColonClock(to)) return REJECTED
-        }
         val referenceYear = referenceDate.year
         var rejected = false
         fun date(dayText: String, month: Int, yearText: String = "", ordinal: String = "", namedWeekday: String = ""): String {
@@ -184,6 +180,12 @@ internal object EnglishGrammar {
             }
         }
         if (rejected) return REJECTED
+        // AM/PM normalization also makes mixed-format ranges comparable.
+        for (range in colonClockRange.findAll(result)) {
+            val (from, to) = range.destructured
+            if (!rangeClockShape.matches(from) || !isValidColonClock(from) ||
+                !rangeClockShape.matches(to) || !isValidColonClock(to)) return REJECTED
+        }
         result = nextPeriod.replace(result) { "in 1 ${it.groupValues[1].lowercase()}" }
         result = weekday.replace(result) { if (it.groupValues[1].isEmpty()) "on ${it.value}" else it.value }
         return compound.replace(result) { conjunction.replace(it.value, " ").replace("+", "") }
