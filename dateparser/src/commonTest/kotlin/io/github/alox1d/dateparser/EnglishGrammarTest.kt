@@ -65,6 +65,26 @@ class EnglishGrammarTest {
             assertTrue(matches.any { it.targetDate.date == LocalDate(2026,4,13) }, text)
         }
     }
+    @Test fun separateYearFirstNumericDatesKeepTheirOwnYear() {
+        val parser = DateParser()
+        for (named in listOf("March 12", "12 March")) {
+            for (numeric in listOf("2026-04-13", "2026/04/13")) {
+                val text = "$named, $numeric"
+                val matches = parser.parse(text, DateOrder.YMD, reference, TimeZone.UTC)
+                assertEquals(
+                    setOf(LocalDate(2024,3,12), LocalDate(2026,4,13)),
+                    matches.map { it.targetDate.date }.toSet(),
+                    text
+                )
+            }
+        }
+    }
+    @Test fun invalidSeparateYearFirstNumericDatesCannotBeIgnored() {
+        val parser = DateParser()
+        for (text in listOf("March 12, 2026-02-30", "12 March, 2026/02/30")) {
+            assertTrue(parser.parse(text, DateOrder.YMD, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
     @Test fun attachedAndSpacedAmPmZeroMissingFields() {
         for (text in listOf("5pm", "5 PM", "5p.m.", "5 p.m.")) {
             assertEquals(LocalDateTime(2024,2,28,17,0,0), parse(text).single().targetDate, text)
