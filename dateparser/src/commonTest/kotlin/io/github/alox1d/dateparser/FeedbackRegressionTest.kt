@@ -75,6 +75,27 @@ class FeedbackRegressionTest {
         }
     }
 
+    @Test fun invalidClocksAdjacentToCalendarDatesCannotLeaveDateOnlyMatches() {
+        for (text in listOf(
+            "Pay March 12 25:00",
+            "Pay 12 March 19:61",
+            "Meet Friday 25:00",
+            "Meet 2026-03-12 25:00",
+            "Pay 13/04/2026 19:61",
+            "Встретиться 29.02.2024 19:61"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+    @Test fun validClocksAdjacentToNamedDatesKeepTheExplicitTime() {
+        for ((text, expected) in listOf(
+            "Pay March 12 19:30" to "2026-03-12T19:30:00Z",
+            "Pay 12 March 7:3 pm" to "2026-03-12T19:03:00Z",
+            "Pay March 12 24:30" to "2026-03-13T00:30:00Z"
+        )) {
+            assertEquals(Instant.parse(expected), parser.parse(text, reference, TimeZone.UTC).single().instant, text)
+        }
+    }
     @Test fun invalidLeapDayCannotBecomeValidPartialMatch() {
         assertTrue(parser.parse("Pay on February 30, 2026 at 5pm", reference, TimeZone.UTC).isEmpty())
     }

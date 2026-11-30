@@ -49,7 +49,13 @@ internal object EnglishGrammar {
             "(?:to|until|до)\\s+(?:\\(\\s*)?([+-]?$colonClock)$clockTokenEnd",
         ignoreCase
     )
-    private val rangeClockShape = Regex("[0-9]{1,2}:[0-9]{2}(?::[0-9]{1,2})?")
+    private val standaloneClockShape = Regex("[0-9]{1,2}:[0-9]{2}(?::[0-9]{1,2})?")
+    // Named, ISO and slash dates have been converted to the parser's dotted date form.
+    private val normalizedDate = "(?:0?[1-9]|[12][0-9]|3[01])\\.(?:0[1-9]|1[0-2])(?:\\.\\d{4})?"
+    private val clockAfterCalendarDate = Regex(
+        "$start(?<!\\.)(?:$normalizedDate|$weekdayNames)\\s+(?:\\(\\s*)?($colonClock)$clockTokenEnd",
+        ignoreCase
+    )
     private val nextPeriod = Regex("\\bnext\\s+(week|month|year)s?\\b", ignoreCase)
     private val dottedDate = Regex("$start(?<!\\d\\.)([+-]?\\d{1,2})\\.(\\d{2})\\.(\\d{1,4})(?!\\.\\d)$end")
     private val weekday = Regex("\\b(?:(on|next|every)\\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b", ignoreCase)
@@ -183,13 +189,16 @@ internal object EnglishGrammar {
         // AM/PM normalization also makes mixed-format ranges comparable.
         for (range in colonClockRange.findAll(result)) {
             val (from, to) = range.destructured
-            if (!rangeClockShape.matches(from) || !isValidColonClock(from) ||
-                !rangeClockShape.matches(to) || !isValidColonClock(to)) return REJECTED
+            if (!isSupportedColonClock(from) || !isSupportedColonClock(to)) return REJECTED
         }
+        if (clockAfterCalendarDate.findAll(result).any { !isSupportedColonClock(it.groupValues[1]) }) return REJECTED
         result = nextPeriod.replace(result) { "in 1 ${it.groupValues[1].lowercase()}" }
         result = weekday.replace(result) { if (it.groupValues[1].isEmpty()) "on ${it.value}" else it.value }
         return compound.replace(result) { conjunction.replace(it.value, " ").replace("+", "") }
     }
+
+    private fun isSupportedColonClock(value: String): Boolean =
+        standaloneClockShape.matches(value) && isValidColonClock(value)
 
     private fun isValidColonClock(value: String): Boolean {
         val parts = value.split(':')
