@@ -17,6 +17,48 @@ class AuditRegressionTest {
             assertEquals(Instant.parse("2024-02-29T20:00:00Z"), match.endInstant, text)
         }
     }
+    @Test fun invalidExplicitClockEndpointsCannotLeavePartialRanges() {
+        for (text in listOf(
+            "tomorrow from 17:00 to 25:00",
+            "tomorrow from 17:00 until 19:61",
+            "tomorrow from 25:00 to 19:00",
+            "tomorrow from 17:00 to 19:30:",
+            "завтра с 17:00 до 19:61",
+            "завтра с 25:00 до 19:00"
+        )) {
+            assertTrue(parse(text).isEmpty(), text)
+        }
+    }
+    @Test fun decoratedClockEndpointsCannotLeavePartialRanges() {
+        for (text in listOf(
+            "tomorrow from (17:00) to 19:61",
+            "tomorrow from 17:00 to (19:61)",
+            "tomorrow from 17:00 to -19:00",
+            "tomorrow from 5pm to 25:00",
+            "завтра с (17:00) до 19:61",
+            "завтра с 17:00 до (19:61)"
+        )) {
+            assertTrue(parse(text).isEmpty(), text)
+        }
+    }
+    @Test fun supportedClockSpellingsStillKeepBothRangeEndpoints() {
+        for ((text, end) in listOf(
+            "tomorrow from (17:00) to (19:30)" to "2024-02-29T19:30:00Z",
+            "tomorrow from 17:00 to 7:3 pm" to "2024-02-29T19:03:00Z",
+            "tomorrow from 5pm to 19:30:59" to "2024-02-29T19:30:59Z"
+        )) {
+            val match = parse(text).single()
+            assertEquals(Instant.parse("2024-02-29T17:00:00Z"), match.instant, text)
+            assertEquals(Instant.parse(end), match.endInstant, text)
+        }
+    }
+    @Test fun explicitRangeCanStillEndAtHour24() {
+        for (text in listOf("tomorrow from 17:00 to 24:30", "завтра с 17:00 до 24:30")) {
+            val match = parse(text).single()
+            assertEquals(Instant.parse("2024-02-29T17:00:00Z"), match.instant, text)
+            assertEquals(Instant.parse("2024-03-01T00:30:00Z"), match.endInstant, text)
+        }
+    }
     @Test fun explicitAndRelativeCalendarRangesInheritStart() {
         val explicit = parse("29.02.2024 from 17:30 to 20:00").single()
         assertEquals(LocalDateTime(2024, 2, 29, 20, 0), explicit.endDate)
