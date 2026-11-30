@@ -22,8 +22,9 @@ internal object EnglishGrammar {
     private val end = "(?![\\p{L}\\d])"
     private val weekdayNames = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
     private val namedPrefix = "(?:(?:on\\s+)?($weekdayNames)\\s*,?\\s*)?"
-    private val monthFirst = Regex("$start$namedPrefix($months)\\.?\\s*([+-]?\\d+)(st|nd|rd|th)?(?:\\s*,?\\s*(\\d{4,}))?$end", ignoreCase)
-    private val dayFirst = Regex("$start$namedPrefix([+-]?\\d+)(st|nd|rd|th)?\\s*($months)\\.?(?:\\s*,?\\s*(\\d{4,}))?$end", ignoreCase)
+    // Do not consume the year prefix of a separate ISO or YMD slash date.
+    private val monthFirst = Regex("$start$namedPrefix($months)\\.?\\s*([+-]?\\d+)(st|nd|rd|th)?(?:\\s*,?\\s*(\\d{4,})(?![-/]\\d))?$end", ignoreCase)
+    private val dayFirst = Regex("$start$namedPrefix([+-]?\\d+)(st|nd|rd|th)?\\s*($months)\\.?(?:\\s*,?\\s*(\\d{4,})(?![-/]\\d))?$end", ignoreCase)
     private val abbreviatedNamedYear = Regex(
         "$start(?:(?:$months)\\.?\\s*[+-]?\\d+(?:st|nd|rd|th)?|" +
             "[+-]?\\d+(?:st|nd|rd|th)?\\s*(?:$months)\\.?)\\s*,\\s*\\d{1,3}" +
