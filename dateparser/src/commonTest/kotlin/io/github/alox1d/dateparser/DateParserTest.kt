@@ -89,6 +89,19 @@ class DateParserTest {
         val result = parser.parse("in 1 day", Instant.parse("2024-03-09T17:00:00Z"), zone).single()
         assertEquals(Instant.parse("2024-03-10T16:00:00Z"), result.instant)
     }
+    @Test fun literalMatchingKeepsExactWordsAndHonorsFractionalFuzzyLimits() {
+        val today = LocalDate(2024, 2, 28)
+        val tomorrow = LocalDate(2024, 2, 29)
+        for (text in listOf("tomorrow", "завтра")) {
+            val exact = parser.parse(text, reference, utc, ParseOptions(errorLimit = 0.0)).single()
+            assertEquals(tomorrow, exact.targetDate.date, text)
+        }
+        for (text in listOf("Call Alice tomorow at 17:30", "Купить молоко зватра в 19:00")) {
+            val belowOneEdit = parser.parse(text, reference, utc, ParseOptions(errorLimit = 0.99)).single()
+            assertEquals(today, belowOneEdit.targetDate.date, text)
+            assertEquals(tomorrow, parse(text).single().targetDate.date, text)
+        }
+    }
     @Test fun thresholdOptionsRejectInvalidValues() {
         assertFailsWith<IllegalArgumentException> { ParseOptions(errorLimit = Double.NaN) }
         assertFailsWith<IllegalArgumentException> { ParseOptions(minimumPrevalence = -1.0) }
