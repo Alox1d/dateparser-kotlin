@@ -107,6 +107,28 @@ class AuditRegressionTest {
         assertEquals(LocalDateTime(2024, 3, 1, 10, 15), parse("через (2) дня").single().targetDate)
         assertEquals(DateTimePeriod(days = 2), parse("каждые (2) дня").single().recurrence)
     }
+    @Test fun unicodeMinusUsesTheSameRelativeDurationAsHyphenMinus() {
+        val hours = parse("Call in −5 hours").single()
+        assertEquals(LocalDateTime(2024, 2, 28, 5, 15), hours.targetDate)
+        assertEquals(parse("Call in -5 hours").single(), hours)
+        val days = parse("Позвонить через (−2) дня").single()
+        assertEquals(LocalDateTime(2024, 2, 26, 10, 15), days.targetDate)
+        assertEquals(parse("Позвонить через (-2) дня").single(), days)
+    }
+    @Test fun unicodeNegativeRecurrenceCannotLeaveAClockMatch() {
+        for (text in listOf(
+            "Every −5 hours at 7pm", "Каждые −5 часов в 19:30",
+            "Every 1 month and −2 days at 7pm"
+        )) {
+            assertTrue(parse(text).isEmpty(), text)
+        }
+        assertEquals(DateTimePeriod(hours = 5), parse("Every 5 hours at 7pm").single().recurrence)
+    }
+    @Test fun unicodeMinusInUnconsumedTitleIsPreserved() {
+        val match = parse("Cost −5 credits, call tomorrow at 7pm").single()
+        assertEquals(LocalDateTime(2024, 2, 29, 19, 0), match.targetDate)
+        assertEquals("Cost −5 credits, call", match.remainingText)
+    }
     @Test fun invalidRecurrenceCannotLeaveAnUnrelatedClockMatch() {
         for (text in listOf("every -100 days at 17:30", "каждые -100 дней в 17:30", "every +0 days at 17:30", "every 000 days at 17:30")) {
             assertTrue(parse(text).isEmpty(), text)
