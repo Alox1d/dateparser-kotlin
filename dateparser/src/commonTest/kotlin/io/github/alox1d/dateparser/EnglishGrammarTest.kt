@@ -132,6 +132,18 @@ class EnglishGrammarTest {
             assertTrue(parse(text).isEmpty(), text)
         }
     }
+    @Test fun signedNamedYearsCannotFallBackToTheReferenceYear() {
+        for (text in listOf(
+            "Pay rent March 12, -2026",
+            "Pay rent March 12, +2026 at 5pm",
+            "Pay rent 12 March, -2026 at 5pm",
+            "Pay rent 12 March, +2026",
+            "Pay rent March 12th, -26"
+        )) {
+            assertTrue(parse(text).isEmpty(), text)
+        }
+        assertEquals(LocalDate(2026, 3, 12), parse("Pay rent March 12, 2026").single().targetDate.date)
+    }
     @Test fun todayAndYesterdayRetainLocalClockAcrossBoundaries() {
         assertEquals(LocalDateTime(2024,2,28,10,15,21),parse("today").single().targetDate)
         assertEquals(LocalDateTime(2024,2,27,10,15,21),parse("yesterday").single().targetDate)
