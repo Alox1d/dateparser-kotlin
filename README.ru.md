@@ -35,13 +35,15 @@
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.alox1d:dateparser-kotlin:0.1.3")
+            implementation("io.github.alox1d:dateparser-kotlin:0.1.4")
         }
     }
 }
 ```
 
 Те же координаты подходят для Kotlin/JVM и Android. Gradle автоматически выбирает артефакт нужной платформы.
+
+В примерах используются Kotlin **2.3.20** и kotlinx-datetime **0.8.0**. В отдельном JVM-проекте пример с 0.1.4 также скомпилировался с Kotlin 2.2.0 после включения `kotlin.time.ExperimentalTime`. Компилятор Kotlin 2.0.21 не смог прочитать метаданные опубликованной библиотеки.
 
 ## Использование
 
@@ -64,7 +66,7 @@ val instant = matches.single().instant // 2024-02-28T15:15:00Z
 
 ## Запускаемый пример KMP
 
-[Демо общего кода](integration/consumer/README.md) и [практическая статья на английском](https://alox1d.github.io/dateparser-kotlin/en/kmp-reminder-demo/) используют опубликованную 0.1.3 из Maven Central. Код предпросмотра напоминания находится в `commonMain`; он проверяется на JVM, Android и iOS.
+[Демо общего кода](integration/consumer/README.md) и [практическая статья на английском](https://alox1d.github.io/dateparser-kotlin/en/kmp-reminder-demo/) используют опубликованную 0.1.4 из Maven Central. Код предпросмотра напоминания находится в `commonMain`; он проверяется на JVM, Android и iOS.
 
 ```sh
 ./gradlew -p integration/consumer runDemo -PcentralOnly=true --console=plain
@@ -79,7 +81,7 @@ val instant = matches.single().instant // 2024-02-28T15:15:00Z
 ./gradlew -p integration/jvm-consumer run --args='--help' --console=plain
 ```
 
-Достаточно JDK 17-21. Пример получает 0.1.3 из Maven Central и показывает английские и русские фразы, обе границы диапазона, часовые пояса и явный порядок даты. Отсутствие совпадения для собственной фразы возвращает ненулевой код приложения; неверные параметры сопровождаются понятным сообщением.
+Достаточно JDK 17-21. Пример получает 0.1.4 из Maven Central и показывает английские и русские фразы, обе границы диапазона, часовые пояса и явный порядок даты. Отсутствие совпадения для собственной фразы возвращает ненулевой код приложения; неверные параметры сопровождаются понятным сообщением.
 
 [iOS-приложение на SwiftUI](integration/ios-app/README.md) использует тот же Kotlin-код предпросмотра: ввод, редактирование названия и обеих границ, явное подтверждение, список на время работы приложения. На Mac с Apple Silicon и полным Xcode открой `integration/ios-app/DateParserDemo.xcodeproj`. Это пример с исходным кодом, который собирает локальный framework из опубликованной Kotlin-зависимости; отдельного распространяемого Swift-пакета он не добавляет.
 
