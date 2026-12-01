@@ -58,12 +58,8 @@ public class DateParser(private val clock: Clock = Clock.System) {
         val separatedText = unicodeSpaceSeparators.replace(text, " ")
         val normalized = EnglishGrammar.normalize(separatedText, dateOrder, localReference.date)
         if (normalized == EnglishGrammar.REJECTED) return emptyList()
-        val fields = try {
-            ParseEngine(localReference).parseDate(normalized, options.errorLimit, options.minimumPrevalence)
-        } catch (_: NumberFormatException) {
-            return emptyList()
-        }
         return try {
+            val fields = ParseEngine(localReference).parseDate(normalized, options.errorLimit, options.minimumPrevalence)
             fields.mapNotNull { parsed ->
                 if (!validExplicitDate(parsed.target_date, localReference)) return@mapNotNull null
                 val recurrence = parsed.period_time.takeIf { it.hasFields() }?.toPeriod()

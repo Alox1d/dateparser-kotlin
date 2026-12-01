@@ -140,6 +140,19 @@ class DateParserTest {
         assertEquals(LocalDateTime(2024, 2, 28, 17, 30), parse("Meet at 17.30").single().targetDate)
     }
 
+    @Test fun overflowingRelativePeriodsReturnNoMatch() {
+        for (text in listOf(
+            "Remind me in 153722868 minutes",
+            "Через 153722868 минут напомнить",
+            "Remind me in -153722868 minutes",
+            "Remind me after 2562048 hours at 7pm",
+            "Remind me in 2500000 hours and 10000000 minutes"
+        )) {
+            assertTrue(parse(text).isEmpty(), text)
+        }
+        assertEquals(Instant.parse("2024-02-28T11:45:00Z"), parse("Remind me in 90 minutes").single().instant)
+    }
+
     @Test fun explicitTimezoneDoesNotLeakAcrossCalls() {
         val moscow = TimeZone.of("Europe/Moscow")
         assertEquals(Instant.parse("2024-02-28T14:30:00Z"), parser.parse("17:30", reference, moscow).single().instant)
