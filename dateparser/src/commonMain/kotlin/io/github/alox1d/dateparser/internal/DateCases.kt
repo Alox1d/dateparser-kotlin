@@ -12,6 +12,9 @@ internal enum class TimeTypes {
 
 internal const val numberAndWordPrevalence = 50;
 
+// V starts a range, D is a dotted date, p introduces a clock t, and Z/B separates the boundaries.
+private val dottedDateRange = Regex("VD(?:p?t)?[ZB]D")
+
 internal class DateCases(private val reference: LocalDateTime) {
     private val loader = Loader
 
@@ -1422,6 +1425,9 @@ internal class DateCases(private val reference: LocalDateTime) {
                 val input = expressionSet.regchars
                 val pattern = RulePattern.compile("D")
                 val matches = pattern.matcher(input)
+                val rangeDateIndexes = dottedDateRange.findAll(input)
+                    .flatMap { sequenceOf(it.range.first + 1, it.range.last) }
+                    .toSet()
 
                 var i = 0;
                 while (matches.find()) {
@@ -1434,11 +1440,11 @@ internal class DateCases(private val reference: LocalDateTime) {
                     if (vals.size > 2) {
                         year = vals[2].toInt().toInt();
                     }
-                    if (
-                        checkDate(date, month, year)
-                        && checkMonth(month)
-                        && (year == -1 || checkYear(year))
-                    ) {
+                    val clockFollowsDate = input.startsWith("t", index + 1) || input.startsWith("pt", index + 1)
+                    // Keep the date with its clock or range so resolution can validate them together.
+                    val deferValidation = year == -1 && (clockFollowsDate || index in rangeDateIndexes)
+                    val validDate = if (deferValidation) date in 1..31 else checkDate(date, month, year)
+                    if (validDate && checkMonth(month) && (year == -1 || checkYear(year))) {
                         var indexes = markIndexes(expressionSet, index, 1, true, true);
                         var context = processContexts(contextsData, indexes);
                         parsedTimes.add(
