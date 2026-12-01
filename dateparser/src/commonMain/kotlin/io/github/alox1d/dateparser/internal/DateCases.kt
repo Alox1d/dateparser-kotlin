@@ -42,10 +42,9 @@ internal class DateCases(private val reference: LocalDateTime) {
             } else {
                 for (separator in separators!!.expressions) {
                     val input = expression.text
-                    val pattern = RulePattern.compile(separator.text)
-                    val matches = pattern.matcher(input)
+                    val match = checkNotNull(separator.regex).findAll(input).singleOrNull()
 
-                    if (matches.length() == 1 && matches.findByIndex(0) == input.length - 1) {
+                    if (match?.range?.first == input.lastIndex) {
                         expression.text = expression.text.substring(0, expression.text.length - 1);
                         contexts.add(Context(start, i));
                         start = i + 1;
