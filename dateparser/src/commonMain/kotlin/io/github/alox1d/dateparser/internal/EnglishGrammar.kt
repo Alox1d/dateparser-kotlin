@@ -41,7 +41,7 @@ internal object EnglishGrammar {
     private val clockTokenEnd = "(?![\\p{L}\\d:])"
     private val clockAfterCue = Regex(
         "(?:(?:\\bat|${start}в)\\s+(?:\\(\\s*)?|\\b(?:today|tomorrow|tomorow|yesterday)\\s+(?=\\d))" +
-            "([+-]?$colonClock)$clockTokenEnd",
+            "([+-]?$colonClock)$clockTokenEnd(?:\\s+([ap]\\.?m\\.?)$end)?",
         ignoreCase
     )
     // Treat two explicit colon clocks as one range, even if a clock is malformed.
@@ -83,7 +83,11 @@ internal object EnglishGrammar {
         if (ambiguousAtHour.containsMatchIn(text) || trailingDateHour.containsMatchIn(text)) return REJECTED
         // An invalid clock must not leave behind an otherwise valid date-only match.
         // Validate the whole token: a prefix like 19:30 from 19:30:15:0 is misleading.
-        if (clockAfterCue.findAll(text).any { !isValidColonClock(it.groupValues[1]) }) return REJECTED
+        for (match in clockAfterCue.findAll(text)) {
+            val (clock, amPmSuffix) = match.destructured
+            val valid = if (amPmSuffix.isEmpty()) isSupportedColonClock(clock) else isValidColonClock(clock)
+            if (!valid) return REJECTED
+        }
         val referenceYear = referenceDate.year
         var rejected = false
         fun date(dayText: String, month: Int, yearText: String = "", ordinal: String = "", namedWeekday: String = ""): String {

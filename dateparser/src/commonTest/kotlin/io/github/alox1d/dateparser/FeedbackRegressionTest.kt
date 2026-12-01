@@ -113,6 +113,29 @@ class FeedbackRegressionTest {
         }
     }
 
+    @Test fun partialPlainClockFieldsCannotFallBackToTheReferenceClock() {
+        for (text in listOf(
+            "Pay tomorrow at 19:6",
+            "Pay tomorrow at 019:30",
+            "Pay tomorrow at (19:6)",
+            "Pay tomorrow 19:6",
+            "Встреча завтра в 19:6"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun supportedShortAmPmAndSecondsStillResolve() {
+        for ((text, expected) in listOf(
+            "Pay tomorrow at 7:3 pm" to "2026-10-16T19:03:00Z",
+            "Pay tomorrow at 7:3pm" to "2026-10-16T19:03:00Z",
+            "Pay tomorrow at (7:3 pm)" to "2026-10-16T19:03:00Z",
+            "Pay tomorrow at 19:30:6" to "2026-10-16T19:30:06Z"
+        )) {
+            assertEquals(Instant.parse(expected), parser.parse(text, reference, TimeZone.UTC).single().instant, text)
+        }
+    }
+
     @Test fun invalidClocksAdjacentToCalendarDatesCannotLeaveDateOnlyMatches() {
         for (text in listOf(
             "Pay March 12 25:00",
