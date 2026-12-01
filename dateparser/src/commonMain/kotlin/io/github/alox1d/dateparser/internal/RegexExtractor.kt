@@ -3,10 +3,10 @@ package io.github.alox1d.dateparser.internal
 import kotlin.math.abs
 
 internal object RegexExtractor {
-    private val unitWords by lazy {
+    private val periodUnits by lazy {
+        val unitKinds = setOf("s", "m", "h", "d", "w", "K", "y")
         Loader.LoadExpressions().flatMap { it.expressions }
-            .filter { !it.is_regex && it.value == 0.0 && it.regex_char in setOf("s", "m", "h", "d", "w", "K", "y") }
-            .map { it.text.lowercase() }.toSet()
+            .filter { !it.is_regex && it.value == 0.0 && it.regex_char in unitKinds }
     }
     private fun matchingText(text: String): String {
         val token = text.trim { it in ",.;!?()" }
@@ -33,8 +33,11 @@ internal object RegexExtractor {
                 expressions.add(Expression(original, "d", 0.0, 0.0, 0.0))
                 continue
             }
+            val digits = token.removePrefix("-")
+            // Four digits can be a year or a count; use the following recognized duration unit.
             val periodCount = inPeriodContext && wordIndex + 1 < words.size &&
-                matchingText(words[wordIndex + 1]).lowercase() in unitWords
+                digits.length == 4 && digits.all { it in '0'..'9' } &&
+                isPeriodUnit(matchingText(words[wordIndex + 1]).lowercase(), errorLimit)
             var found: Expression? = null
             for (cluster in Loader.LoadExpressions().asReversed()) {
                 for (rule in cluster.expressions.asReversed()) {
@@ -54,6 +57,9 @@ internal object RegexExtractor {
         }
         return expressions
     }
+
+    private fun isPeriodUnit(word: String, errorLimit: Double): Boolean =
+        word == "дня" || periodUnits.any { matchesLiteral(it, word, errorLimit) }
 
     private fun matchesLiteral(rule: Expression, word: String, errorLimit: Double): Boolean {
         if (rule.text == word) return true

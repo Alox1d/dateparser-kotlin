@@ -219,6 +219,30 @@ class AuditRegressionTest {
         assertEquals(reference.plus(DateTimePeriod(days = 1000), TimeZone.UTC), parse("in 1000 days").single().instant)
         assertEquals(2026, parse("2026 year").single().targetDate.year)
     }
+    @Test fun fourDigitCountsWorkWithPluralRelativeUnits() {
+        for (text in listOf("in 1000 seconds", "через 1000 секунд")) {
+            assertEquals(Instant.parse("2024-02-28T10:31:40Z"), parse(text).singleOrNull()?.instant, text)
+        }
+        for (text in listOf("in 1000 minutes", "через 1000 минут")) {
+            assertEquals(Instant.parse("2024-02-29T02:55:00Z"), parse(text).singleOrNull()?.instant, text)
+        }
+        val relativeDays = reference.plus(DateTimePeriod(days = 1022), TimeZone.UTC)
+        assertEquals(relativeDays, parse("через 1022 дня").singleOrNull()?.instant)
+    }
+
+    @Test fun fourDigitRecurrencesCannotBecomeOneTimeClocks() {
+        for (text in listOf("every 1000 seconds at 7pm", "каждые 1000 секунд в 19:00")) {
+            val match = parse(text).single()
+            assertEquals(DateTimePeriod(seconds = 1000), match.recurrence, text)
+            assertEquals(LocalDateTime(2024, 2, 28, 19, 0), match.targetDate, text)
+        }
+        for (text in listOf("every 1000 minutes at 7pm", "каждые 1000 минут в 19:00")) {
+            val match = parse(text).single()
+            assertEquals(DateTimePeriod(minutes = 1000), match.recurrence, text)
+            assertEquals(LocalDateTime(2024, 2, 28, 19, 0), match.targetDate, text)
+        }
+    }
+
     @Test fun nonPositiveRecurrenceDoesNotBecomeAReminder() {
         for (text in listOf("every 0 days", "every 0 years", "every 0 seconds", "every -1 days", "каждые 0 дней", "every -2 hours", "every -100 days", "every -999999 seconds")) {
             assertTrue(parse(text).isEmpty(), text)
