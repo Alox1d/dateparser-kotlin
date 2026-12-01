@@ -27,7 +27,7 @@ internal object EnglishGrammar {
     private val dayFirst = Regex("$start$namedPrefix([+-]?\\d+)(st|nd|rd|th)?\\s*($months)\\.?(?:\\s*,?\\s*(\\d{4,})(?![-/]\\d))?$end", ignoreCase)
     private val invalidCommaNamedYear = Regex(
         "$start(?:(?:$months)\\.?\\s*[+-]?\\d+(?:st|nd|rd|th)?|" +
-            "[+-]?\\d+(?:st|nd|rd|th)?\\s*(?:$months)\\.?)\\s*,\\s*(?:[+-]\\d+|\\d{1,3})" +
+            "[+-]?\\d+(?:st|nd|rd|th)?\\s*(?:$months)\\.?)\\s*,\\s*(?:[+−-]\\d+|\\d{1,3})" +
             "(?!\\s*(?:[/:-]|\\.\\d|[ap]\\.?m\\.?$end))$end",
         ignoreCase
     )
