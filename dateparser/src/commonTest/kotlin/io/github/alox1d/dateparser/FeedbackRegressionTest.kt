@@ -91,6 +91,28 @@ class FeedbackRegressionTest {
         assertEquals(Instant.parse("2026-10-16T19:00:00Z"), match.instant)
     }
 
+    @Test fun invalidExplicitRussianClocksCannotLeaveDateOnlyMatches() {
+        for (text in listOf(
+            "встреча завтра в 25:00",
+            "встреча завтра в 19:61",
+            "встреча завтра в (25:00)",
+            "встреча завтра в +19:00",
+            "ВСТРЕЧА ЗАВТРА В 25:00"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun validExplicitRussianClocksKeepTheirTime() {
+        for ((text, expected) in listOf(
+            "встреча завтра в (19:00)" to "2026-10-16T19:00:00Z",
+            "встреча завтра в 19:30:59" to "2026-10-16T19:30:59Z",
+            "встреча завтра в 24:30" to "2026-10-17T00:30:00Z"
+        )) {
+            assertEquals(Instant.parse(expected), parser.parse(text, reference, TimeZone.UTC).single().instant, text)
+        }
+    }
+
     @Test fun invalidClocksAdjacentToCalendarDatesCannotLeaveDateOnlyMatches() {
         for (text in listOf(
             "Pay March 12 25:00",

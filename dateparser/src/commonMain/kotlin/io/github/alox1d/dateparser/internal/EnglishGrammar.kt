@@ -35,12 +35,12 @@ internal object EnglishGrammar {
     private val numericCandidate = Regex("$start[+-]?\\d+(?:[/:-]\\d+)+$end")
     private val amPmCandidate = Regex("$start[+-]?\\d+(?::\\d*)*\\s*[ap]\\.?m\\.?$end", ignoreCase)
     private val amPm = Regex("$start(\\d{1,3})(?::(\\d{1,3}))?(?::(\\d{1,3}))?\\s*([ap])\\.?m\\.?$end", ignoreCase)
-    // Validate complete numeric colon clocks next to recognized English date/time cues.
+    // Validate complete numeric colon clocks next to recognized date/time cues.
     // The legacy 24:30 rollover remains supported.
     private val colonClock = "\\d+(?::\\d*)+"
     private val clockTokenEnd = "(?![\\p{L}\\d:])"
     private val clockAfterCue = Regex(
-        "\\b(?:at\\s+(?:\\(\\s*)?|(?:today|tomorrow|tomorow|yesterday)\\s+(?=\\d))" +
+        "(?:(?:\\bat|${start}в)\\s+(?:\\(\\s*)?|\\b(?:today|tomorrow|tomorow|yesterday)\\s+(?=\\d))" +
             "([+-]?$colonClock)$clockTokenEnd",
         ignoreCase
     )
