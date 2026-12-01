@@ -72,6 +72,42 @@ class DateParserTest {
         assertTrue(parser.parse("from 28.02.2026 to 29.02", nonLeap, utc).isEmpty())
     }
 
+    @Test fun namedAndSlashLeapRangeEndsInheritTheStartYear() {
+        val nonLeap = Instant.parse("2026-03-10T10:15:00Z")
+        for (text in listOf(
+            "from 28 February 2028 to 29 February",
+            "from February 28 2028 to February 29",
+            "from 28 February 2028 at 10am until 29 February",
+            "from 28.02.2028 at 10:00 to 29/02",
+            "from 2028-02-28 to 29/02",
+            "from 2028-02-28 10:00 to 29/02",
+            "с 28.02.2028 в 10:00 до 29/02"
+        )) {
+            val match = parser.parse(text, nonLeap, utc).single()
+            assertEquals(LocalDate(2028, 2, 28), match.targetDate.date, text)
+            assertEquals(LocalDate(2028, 2, 29), match.endDate?.date, text)
+        }
+    }
+
+    @Test fun yearlessLeapDateNeedsAValidCalendarContext() {
+        val nonLeap = Instant.parse("2026-03-10T10:15:00Z")
+        for (text in listOf(
+            "from 28 February 2026 to 29 February",
+            "from 2026-02-28 to 29/02",
+            "Meet on 29 February at 7pm",
+            "Meet on 29/02 at 7pm",
+            "Walk from the office to 29 February at 7pm",
+            "Report received-from 28 February 2028 to 29 February",
+            "Report received.from 28 February 2028 to 29 February",
+            "from 28 February to 29 February at 7pm"
+        )) {
+            assertTrue(parser.parse(text, nonLeap, utc).isEmpty(), text)
+        }
+        val separate = parser.parse("Price 29.02 and call tomorrow at 7pm", nonLeap, utc).single()
+        assertEquals("Price 29.02 and call", separate.remainingText)
+        assertEquals(LocalDateTime(2026, 3, 11, 19, 0), separate.targetDate)
+    }
+
     @Test fun invalidYearlessDotRangeStartDoesNotLeaveAStandaloneEnd() {
         assertTrue(parse("from 31.04 to 01.05").isEmpty())
     }

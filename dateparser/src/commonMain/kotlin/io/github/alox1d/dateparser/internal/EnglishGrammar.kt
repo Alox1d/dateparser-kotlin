@@ -52,6 +52,26 @@ internal object EnglishGrammar {
     private val compound = Regex("\\b(?:in|after|every)\\s+[+-]?\\d+\\s+$unit(?:\\s+and\\s+[+-]?\\d+\\s+$unit)+\\b", ignoreCase)
     private val conjunction = Regex("\\s+and\\s+", ignoreCase)
 
+    private val rangeOpening = Regex("(?<!\\S)\\(?(?:from|с)\\s+", ignoreCase)
+    private val rangeDivider = Regex("\\s+(?:to|until|до)\\s+$", ignoreCase)
+    private val rangeStartClock = Regex(
+        "\\s+(?:(?:at|в)\\s+)?(?:\\(\\s*)?" +
+            "(?:\\d{1,2}(?::\\d{1,2}){0,2}\\s*[ap]\\.?m\\.?|\\d{1,2}:\\d{2}(?::\\d{1,2})?)(?:\\s*\\))?$",
+        ignoreCase
+    )
+
+    private fun followsAnExplicitRangeStart(text: String, dateStart: Int): Boolean {
+        val prefix = text.substring(0, dateStart)
+        val divider = rangeDivider.find(prefix) ?: return false
+        val beforeDivider = prefix.substring(0, divider.range.first)
+        val opening = rangeOpening.findAll(beforeDivider).lastOrNull() ?: return false
+        val startDate = rangeStartClock.replace(beforeDivider.substring(opening.range.last + 1), "").trim()
+        return dottedDate.matches(startDate) || isoDate.matches(startDate) ||
+            slashDate.matchEntire(startDate)?.groups?.get(3) != null ||
+            dayFirst.matchEntire(startDate)?.groups?.get(5) != null ||
+            monthFirst.matchEntire(startDate)?.groups?.get(5) != null
+    }
+
     fun normalize(text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1)): String {
         // A comma-marked abbreviated year must not fall back to the reference year.
         if (abbreviatedNamedYear.containsMatchIn(text)) return REJECTED
@@ -79,7 +99,10 @@ internal object EnglishGrammar {
         }
         val referenceYear = referenceDate.year
         var rejected = false
-        fun date(dayText: String, month: Int, yearText: String = "", ordinal: String = "", namedWeekday: String = ""): String {
+        fun date(
+            dayText: String, month: Int, yearText: String = "", ordinal: String = "", namedWeekday: String = "",
+            source: String? = null, dateStart: Int = 0
+        ): String {
             val day = dayText.toIntOrNull()
             val year = if (yearText.isEmpty()) referenceYear else yearText.toIntOrNull()
             val suffix = when {
@@ -91,12 +114,21 @@ internal object EnglishGrammar {
                 else -> "th"
             }
             if (dayText.startsWith("-") || dayText.startsWith("+") || day == null || year == null || year !in 1..9999 ||
-                (ordinal.isNotEmpty() && ordinal.lowercase() != suffix) ||
-                runCatching { LocalDate(year, month, day) }.isFailure) {
+                (ordinal.isNotEmpty() && ordinal.lowercase() != suffix)) {
                 rejected = true
                 return REJECTED
             }
-            if (namedWeekday.isNotEmpty() && LocalDate(year, month, day).dayOfWeek != DayOfWeek.valueOf(namedWeekday.uppercase())) {
+            val localDate = runCatching { LocalDate(year, month, day) }.getOrNull()
+            if (localDate == null) {
+                // The range's resolved start supplies the omitted leap year.
+                val inheritsYear = day == 29 && month == 2 && yearText.isEmpty() && namedWeekday.isEmpty() &&
+                    source != null && followsAnExplicitRangeStart(source, dateStart)
+                if (!inheritsYear) {
+                    rejected = true
+                    return REJECTED
+                }
+            }
+            if (namedWeekday.isNotEmpty() && localDate?.dayOfWeek != DayOfWeek.valueOf(namedWeekday.uppercase())) {
                 rejected = true
                 return REJECTED
             }
@@ -122,12 +154,14 @@ internal object EnglishGrammar {
             if (Regex("[+-]?\\d+").findAll(candidate.value).any { (it.value.toIntOrNull() ?: 0) <= 0 }) return REJECTED
         }
         if (rejected) return REJECTED
-        var result = dayFirst.replace(text) { m -> date(m.groupValues[2], month(m.groupValues[4]), m.groupValues[5], m.groupValues[3], m.groupValues[1]) }
+        var result = dayFirst.replace(text) { m ->
+            date(m.groupValues[2], month(m.groupValues[4]), m.groupValues[5], m.groupValues[3], m.groupValues[1], text, m.range.first)
+        }
         // A title such as "Call May 1st Monday ..." must not turn "May 1st" into a named date.
         val ordinalRanges = firstWeekdayNextMonth.findAll(result).map { it.range }.toList()
         result = monthFirst.replace(result) { m ->
             if (ordinalRanges.any { it.first <= m.range.last && m.range.first <= it.last }) m.value
-            else date(m.groupValues[3], month(m.groupValues[2]), m.groupValues[5], m.groupValues[4], m.groupValues[1])
+            else date(m.groupValues[3], month(m.groupValues[2]), m.groupValues[5], m.groupValues[4], m.groupValues[1], result, m.range.first)
         }
         result = firstWeekdayNextMonth.replace(result) { m ->
             val monthStart = runCatching {
@@ -161,8 +195,8 @@ internal object EnglishGrammar {
                 rejected = true
                 REJECTED
             } else when (order) {
-                DateOrder.DMY -> date(m.groupValues[1], second, third)
-                DateOrder.MDY -> date(m.groupValues[2], first, third)
+                DateOrder.DMY -> date(m.groupValues[1], second, third, source = result, dateStart = m.range.first)
+                DateOrder.MDY -> date(m.groupValues[2], first, third, source = result, dateStart = m.range.first)
                 DateOrder.YMD -> if (third.isEmpty()) { rejected = true; REJECTED } else date(third, second, m.groupValues[1])
                 null -> { rejected = true; REJECTED }
             }
