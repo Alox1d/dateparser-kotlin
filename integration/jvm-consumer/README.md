@@ -1,6 +1,6 @@
 # JVM consumer of DateParser Kotlin
 
-A small Kotlin/JVM application that uses **`io.github.alox1d:dateparser-kotlin:0.1.3` from Maven Central**. It has its own Gradle settings and uses the Kotlin JVM and application plugins. It requires **JDK 17-21**, with no Android SDK, Xcode, or local library publication. The repository supplies Gradle 8.13 through its wrapper.
+A small Kotlin/JVM application that uses **`io.github.alox1d:dateparser-kotlin:0.1.4` from Maven Central**. It has its own Gradle settings and uses the Kotlin JVM and application plugins. It requires **JDK 17-21**, with no Android SDK, Xcode, or local library publication. The repository supplies Gradle 8.13 through its wrapper.
 
 ## Run the examples
 
@@ -54,5 +54,49 @@ The application returns **0** for parsed input or a completed example suite, **1
 ```
 
 The tests exercise the actual published parser through this application's entry point: fixed references, English/Russian input, date order, range boundaries, timezone conversion, recurrence, no-match behavior, help, and invalid options. Dependency resolution for the application and tests uses only Maven Central; no `centralOnly` flag is needed.
+
+## Use the parser from Java
+
+In a Java application, add the JVM artifact from Maven Central. A standalone `build.gradle.kts` can use Gradle's `application` plugin by itself:
+
+```kotlin
+plugins { application }
+
+repositories { mavenCentral() }
+
+dependencies {
+    implementation("io.github.alox1d:dateparser-kotlin-jvm:0.1.4")
+}
+
+application { mainClass.set("ReminderExample") }
+```
+
+Save this as `src/main/java/ReminderExample.java`:
+
+```java
+import io.github.alox1d.dateparser.DateMatch;
+import io.github.alox1d.dateparser.DateParser;
+import io.github.alox1d.dateparser.ParseOptions;
+import java.util.List;
+import kotlin.time.Instant;
+import kotlinx.datetime.TimeZone;
+
+public class ReminderExample {
+    public static void main(String[] args) {
+        DateParser parser = new DateParser();
+        Instant reference = Instant.Companion.parse("2026-07-03T10:15:00Z");
+        TimeZone zone = TimeZone.Companion.of("UTC");
+        List<DateMatch> matches = parser.parse(
+            "Buy milk tomorrow at 7pm", reference, zone, new ParseOptions());
+
+        for (DateMatch match : matches) {
+            System.out.println(match.getRemainingText());
+            System.out.println(match.getInstant());
+        }
+    }
+}
+```
+
+Run the `run` Gradle task. It prints `Buy milk` and `2026-07-04T19:00:00Z`. An unresolved input gives an empty list. The JVM artifact also runs on Java 8. Use a supported JDK to run your version of Gradle.
 
 This example is covered by the repository's [MIT license and author attribution](../../LICENSE).
