@@ -36,10 +36,26 @@ internal object EnglishGrammar {
     private val numericCandidate = Regex("$start[+-]?\\d+(?:[/:-]\\d+)+$end")
     private val amPmCandidate = Regex("$start[+-]?\\d+(?::\\d*)*\\s*[ap]\\.?m\\.?$end", ignoreCase)
     private val amPm = Regex("$start(\\d{1,3})(?::(\\d{1,3}))?(?::(\\d{1,3}))?\\s*([ap])\\.?m\\.?$end", ignoreCase)
-    // Validate complete numeric colon clocks next to recognized English date/time cues.
+    // Validate complete numeric colon clocks next to recognized date/time cues.
     // The legacy 24:30 rollover remains supported.
+    private val colonClock = "\\d+(?::\\d*)+"
+    private val clockTokenEnd = "(?![\\p{L}\\d:])"
     private val clockAfterCue = Regex(
-        "\\b(?:at|today|tomorrow|tomorow|yesterday)\\s+(\\d+(?::\\d*)+)(?![\\p{L}\\d:])",
+        "(?:(?:\\bat|${start}в)\\s+(?:\\(\\s*)?|\\b(?:today|tomorrow|tomorow|yesterday)\\s+(?=\\d))" +
+            "([+-]?$colonClock)$clockTokenEnd(?:\\s+([ap]\\.?m\\.?)$end)?",
+        ignoreCase
+    )
+    // Treat two explicit colon clocks as one range, even if a clock is malformed.
+    private val colonClockRange = Regex(
+        "$start(?:from|с)\\s+(?:\\(\\s*)?([+-]?$colonClock)(?:\\s*\\))?\\s+" +
+            "(?:to|until|до)\\s+(?:\\(\\s*)?([+-]?$colonClock)$clockTokenEnd",
+        ignoreCase
+    )
+    private val standaloneClockShape = Regex("[0-9]{1,2}:[0-9]{2}(?::[0-9]{1,2})?")
+    // Named, ISO and slash dates have been converted to the parser's dotted date form.
+    private val normalizedDate = "(?:0?[1-9]|[12][0-9]|3[01])\\.(?:0[1-9]|1[0-2])(?:\\.\\d{4})?"
+    private val clockAfterCalendarDate = Regex(
+        "$start(?<!\\.)(?:$normalizedDate|$weekdayNames)\\s+(?:\\(\\s*)?($colonClock)$clockTokenEnd",
         ignoreCase
     )
     private val nextPeriod = Regex("\\bnext\\s+(week|month|year)s?\\b", ignoreCase)
@@ -68,15 +84,10 @@ internal object EnglishGrammar {
         if (ambiguousAtHour.containsMatchIn(text) || trailingDateHour.containsMatchIn(text)) return REJECTED
         // An invalid clock must not leave behind an otherwise valid date-only match.
         // Validate the whole token: a prefix like 19:30 from 19:30:15:0 is misleading.
-        for (clock in clockAfterCue.findAll(text)) {
-            val parts = clock.groupValues[1].split(':')
-            if (parts.size !in 2..3 || parts[0].length > 3 || parts[1].length !in 1..2 ||
-                (parts.size == 3 && parts[2].length !in 1..2)) return REJECTED
-            val hour = parts[0].toIntOrNull()
-            val minute = parts[1].toIntOrNull()
-            val second = parts.getOrNull(2)?.toIntOrNull() ?: 0
-            if (hour == null || hour !in 0..24 || minute == null || minute !in 0..59 ||
-                second !in 0..59) return REJECTED
+        for (match in clockAfterCue.findAll(text)) {
+            val (clock, amPmSuffix) = match.destructured
+            val valid = if (amPmSuffix.isEmpty()) isSupportedColonClock(clock) else isValidColonClock(clock)
+            if (!valid) return REJECTED
         }
         val referenceYear = referenceDate.year
         var rejected = false
@@ -181,8 +192,28 @@ internal object EnglishGrammar {
             }
         }
         if (rejected) return REJECTED
+        // AM/PM normalization also makes mixed-format ranges comparable.
+        for (range in colonClockRange.findAll(result)) {
+            val (from, to) = range.destructured
+            if (!isSupportedColonClock(from) || !isSupportedColonClock(to)) return REJECTED
+        }
+        if (clockAfterCalendarDate.findAll(result).any { !isSupportedColonClock(it.groupValues[1]) }) return REJECTED
         result = nextPeriod.replace(result) { "in 1 ${it.groupValues[1].lowercase()}" }
         result = weekday.replace(result) { if (it.groupValues[1].isEmpty()) "on ${it.value}" else it.value }
         return compound.replace(result) { conjunction.replace(it.value, " ").replace("+", "") }
+    }
+
+    private fun isSupportedColonClock(value: String): Boolean =
+        standaloneClockShape.matches(value) && isValidColonClock(value)
+
+    private fun isValidColonClock(value: String): Boolean {
+        if (value.startsWith('+') || value.startsWith('-')) return false
+        val parts = value.split(':')
+        if (parts.size !in 2..3 || parts[0].length > 3 || parts[1].length !in 1..2 ||
+            (parts.size == 3 && parts[2].length !in 1..2)) return false
+        val hour = parts[0].toIntOrNull() ?: return false
+        val minute = parts[1].toIntOrNull() ?: return false
+        val second = parts.getOrNull(2)?.toIntOrNull() ?: 0
+        return hour in 0..24 && minute in 0..59 && second in 0..59
     }
 }

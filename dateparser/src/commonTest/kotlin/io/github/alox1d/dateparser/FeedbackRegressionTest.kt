@@ -75,6 +75,88 @@ class FeedbackRegressionTest {
         }
     }
 
+    @Test fun invalidClockAfterAtCannotHideBehindASignOrParentheses() {
+        for (text in listOf(
+            "Pay tomorrow at (25:00)",
+            "Pay tomorrow at +19:00",
+            "Pay tomorrow at -19:00",
+            "Pay tomorrow at (+19:00)"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun validClockAfterAtCanBeParenthesized() {
+        val match = parser.parse("Pay tomorrow at (19:00)", reference, TimeZone.UTC).single()
+        assertEquals(Instant.parse("2026-10-16T19:00:00Z"), match.instant)
+    }
+
+    @Test fun invalidExplicitRussianClocksCannotLeaveDateOnlyMatches() {
+        for (text in listOf(
+            "встреча завтра в 25:00",
+            "встреча завтра в 19:61",
+            "встреча завтра в (25:00)",
+            "встреча завтра в +19:00",
+            "ВСТРЕЧА ЗАВТРА В 25:00"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun validExplicitRussianClocksKeepTheirTime() {
+        for ((text, expected) in listOf(
+            "встреча завтра в (19:00)" to "2026-10-16T19:00:00Z",
+            "встреча завтра в 19:30:59" to "2026-10-16T19:30:59Z",
+            "встреча завтра в 24:30" to "2026-10-17T00:30:00Z"
+        )) {
+            assertEquals(Instant.parse(expected), parser.parse(text, reference, TimeZone.UTC).single().instant, text)
+        }
+    }
+
+    @Test fun partialPlainClockFieldsCannotFallBackToTheReferenceClock() {
+        for (text in listOf(
+            "Pay tomorrow at 19:6",
+            "Pay tomorrow at 019:30",
+            "Pay tomorrow at (19:6)",
+            "Pay tomorrow 19:6",
+            "Встреча завтра в 19:6"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun supportedShortAmPmAndSecondsStillResolve() {
+        for ((text, expected) in listOf(
+            "Pay tomorrow at 7:3 pm" to "2026-10-16T19:03:00Z",
+            "Pay tomorrow at 7:3pm" to "2026-10-16T19:03:00Z",
+            "Pay tomorrow at (7:3 pm)" to "2026-10-16T19:03:00Z",
+            "Pay tomorrow at 19:30:6" to "2026-10-16T19:30:06Z"
+        )) {
+            assertEquals(Instant.parse(expected), parser.parse(text, reference, TimeZone.UTC).single().instant, text)
+        }
+    }
+
+    @Test fun invalidClocksAdjacentToCalendarDatesCannotLeaveDateOnlyMatches() {
+        for (text in listOf(
+            "Pay March 12 25:00",
+            "Pay 12 March 19:61",
+            "Meet Friday 25:00",
+            "Meet 2026-03-12 25:00",
+            "Pay 13/04/2026 19:61",
+            "Встретиться 29.02.2024 19:61"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+    @Test fun validClocksAdjacentToNamedDatesKeepTheExplicitTime() {
+        for ((text, expected) in listOf(
+            "Pay March 12 19:30" to "2026-03-12T19:30:00Z",
+            "Pay 12 March 7:3 pm" to "2026-03-12T19:03:00Z",
+            "Pay March 12 24:30" to "2026-03-13T00:30:00Z"
+        )) {
+            assertEquals(Instant.parse(expected), parser.parse(text, reference, TimeZone.UTC).single().instant, text)
+        }
+    }
     @Test fun invalidLeapDayCannotBecomeValidPartialMatch() {
         assertTrue(parser.parse("Pay on February 30, 2026 at 5pm", reference, TimeZone.UTC).isEmpty())
     }
