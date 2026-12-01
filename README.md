@@ -168,6 +168,12 @@ Run these commands from the repository root:
 
 This writes an unsigned test Maven repository to `build/test-repository`. A separate KMP consumer resolves the real root metadata and platform artifacts. For a local iOS consumer, also run `:dateparser:publishAllPublicationsToTestRepository -PlocalPublication=true` on a Mac with Xcode. Do not use the local-publication flag for Central releases. See [publishing instructions](docs/PUBLISHING.md).
 
+## Integrating with older kotlinx-datetime code
+
+DateParser uses `kotlin.time.Instant` and depends on `kotlinx-datetime` 0.8.0. If an existing dependency was compiled against the older `kotlinx.datetime.Instant` class, update that dependency to a release using `kotlin.time.Instant`. Forcing `0.7.1-0.6.x-compat` can cause a runtime `NoSuchMethodError` when DateParser resolves a relative calendar date such as `in 1 month at 7pm`.
+
+In a Kotlin/JVM app, `./gradlew dependencyInsight --dependency kotlinx-datetime --configuration runtimeClasspath` shows the selected version. See the [kotlinx-datetime migration guide](https://github.com/Kotlin/kotlinx-datetime/blob/v0.8.0/README.md#deprecation-of-instant).
+
 ## Migration from the Android-only port
 
 Use `io.github.alox1d.dateparser.DateParser` from shared code. The deprecated Android-only `com.huawei.wordnote.domain.services.dateparser.ParsedDate` facade retains `prepareParse`, `parseDate` and `valueOf`; `prepareParse` is now optional and retains no Context. It retains `Calendar`, the old UTC-epoch month/year duration convention and a **zero sentinel for an absent end date**. Prefer the common API for nullable boundaries and calendar recurrence. This is entry-point compatibility, not binary compatibility with old AARs or compatibility with every historical internal helper/type. Android minimum SDK rises from 16 to 26.

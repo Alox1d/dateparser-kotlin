@@ -162,6 +162,12 @@ python3 scripts/generate_rules.py --check
 
 Команда создаёт неподписанный тестовый Maven-репозиторий в `build/test-repository`. Отдельный KMP-потребитель разрешает настоящие metadata и платформенные артефакты. Для локального iOS-потребителя дополнительно выполни `:dateparser:publishAllPublicationsToTestRepository -PlocalPublication=true` на Mac с Xcode. Флаг локальной публикации нельзя использовать для выпуска в Central. См. [инструкцию публикации](docs/PUBLISHING.ru.md).
 
+## Подключение в проекте со старым kotlinx-datetime
+
+DateParser использует `kotlin.time.Instant` и зависит от `kotlinx-datetime` 0.8.0. Если одна из зависимостей проекта собрана со старым классом `kotlinx.datetime.Instant`, обнови её до версии с `kotlin.time.Instant`. При принудительном выборе `0.7.1-0.6.x-compat` разбор относительной календарной даты вроде `in 1 month at 7pm` может завершиться ошибкой `NoSuchMethodError`.
+
+В Kotlin/JVM-приложении команда `./gradlew dependencyInsight --dependency kotlinx-datetime --configuration runtimeClasspath` покажет выбранную версию. См. [руководство по миграции kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime/blob/v0.8.0/README.md#deprecation-of-instant).
+
 ## Переход со старой Android-версии
 
 В общем коде используй `io.github.alox1d.dateparser.DateParser`. Устаревший Android-фасад `com.huawei.wordnote.domain.services.dateparser.ParsedDate` сохраняет `prepareParse`, `parseDate` и `valueOf`; вызов `prepareParse` теперь необязателен и не сохраняет Context. Фасад сохраняет `Calendar`, старое преобразование месяцев/лет в длительность от UTC epoch и **ноль как признак отсутствия даты окончания**. Для необязательных границ и календарных повторов используй общий API. Это совместимость точек входа по исходному коду, а не бинарная совместимость со старым AAR или поддержка всех прежних внутренних типов. Минимальный Android SDK повышен с 16 до 26.
