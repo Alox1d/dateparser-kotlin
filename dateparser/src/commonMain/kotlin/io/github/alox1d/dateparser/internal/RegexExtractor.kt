@@ -1,5 +1,7 @@
 package io.github.alox1d.dateparser.internal
 
+import kotlin.math.abs
+
 internal object RegexExtractor {
     private val unitWords by lazy {
         Loader.LoadExpressions().flatMap { it.expressions }
@@ -33,7 +35,7 @@ internal object RegexExtractor {
                     if (rule.regex_char == "N" && periodCount) continue
                     val matches = if (rule.is_regex) rule.regex!!.matches(token) ||
                         (rule.regex_char in listOf("n", "N") && token.startsWith("-") && rule.regex.matches(token.drop(1)))
-                        else distance(rule.text, word) <= rule.errors_limit * errorLimit
+                        else matchesLiteral(rule, word, errorLimit)
                     if (matches) { found = rule.copy(text = original); break }
                 }
                 if (found != null) break
@@ -45,5 +47,13 @@ internal object RegexExtractor {
             }
         }
         return expressions
+    }
+
+    private fun matchesLiteral(rule: Expression, word: String, errorLimit: Double): Boolean {
+        if (rule.text == word) return true
+        val limit = rule.errors_limit * errorLimit
+        // A non-identical word needs at least one edit; length differences need insertions or deletions.
+        return limit >= 1 && abs(rule.text.length - word.length) <= limit &&
+            distance(rule.text, word) <= limit
     }
 }
