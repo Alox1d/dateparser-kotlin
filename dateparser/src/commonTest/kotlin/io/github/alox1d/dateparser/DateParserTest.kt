@@ -51,6 +51,38 @@ class DateParserTest {
     @Test fun impossibleDatesAndOverflowingNumbersDoNotBecomeDates() {
         for (text in listOf("31.02.2024", "00.01.2024", "999999999999999999999 hours")) assertTrue(parse(text).isEmpty(), text)
     }
+    @Test fun invalidYearlessDotDateDoesNotBecomeAClockOnTheReferenceDay() {
+        val nonLeap = Instant.parse("2026-03-10T10:15:00Z")
+        for (text in listOf("Meet 31.04 at 7pm", "Встреча 31.04 в 19:00", "Meet 29.02 at 7pm")) {
+            assertTrue(parser.parse(text, nonLeap, utc).isEmpty(), text)
+        }
+    }
+
+    @Test fun yearlessDotRangeEndUsesTheStartYearForLeapDay() {
+        val nonLeap = Instant.parse("2026-03-10T10:15:00Z")
+        for (text in listOf(
+            "from 28.02.2028 to 29.02",
+            "from 28.02.2028 at 10:00 to 29.02",
+            "from 28.02.2028 10:00 to 29.02",
+            "с 28.02.2028 до 29.02"
+        )) {
+            val leap = parser.parse(text, nonLeap, utc).single()
+            assertEquals(LocalDate(2028, 2, 29), leap.endDate?.date, text)
+        }
+        assertTrue(parser.parse("from 28.02.2026 to 29.02", nonLeap, utc).isEmpty())
+    }
+
+    @Test fun invalidYearlessDotRangeStartDoesNotLeaveAStandaloneEnd() {
+        assertTrue(parse("from 31.04 to 01.05").isEmpty())
+    }
+
+    @Test fun independentClockAndOrdinaryDottedClockKeepTheirMeaning() {
+        val separate = parse("Price 31.04 and call tomorrow at 7pm").single()
+        assertEquals(LocalDateTime(2024, 2, 29, 19, 0), separate.targetDate)
+        assertEquals("Price 31.04 and call", separate.remainingText)
+        assertEquals(LocalDateTime(2024, 2, 28, 17, 30), parse("Meet at 17.30").single().targetDate)
+    }
+
     @Test fun explicitTimezoneDoesNotLeakAcrossCalls() {
         val moscow = TimeZone.of("Europe/Moscow")
         assertEquals(Instant.parse("2024-02-28T14:30:00Z"), parser.parse("17:30", reference, moscow).single().instant)
