@@ -52,7 +52,24 @@ internal object EnglishGrammar {
     private val compound = Regex("\\b(?:in|after|every)\\s+[+-]?\\d+\\s+$unit(?:\\s+and\\s+[+-]?\\d+\\s+$unit)+\\b", ignoreCase)
     private val conjunction = Regex("\\s+and\\s+", ignoreCase)
 
+    private val fractionalCount = "[+−-]?\\d*[.,]\\d+"
+    private val russianPeriodUnit = "(?:секунд[ауые]?|минут[ауые]?|час(?:а|ов)?|день|дня|дней|" +
+        "недел[яиюь]|месяц(?:а|ев)?|год(?:а|ов)?|лет)"
+    private val fractionalEnglishPeriod = fractionalPeriod("(?:in|after|every)", unit, "and")
+    private val fractionalRussianPeriod = fractionalPeriod("(?:через|кажд(?:ый|ые|ая|ую|ое))", russianPeriodUnit, "и")
+
+    private fun fractionalPeriod(cue: String, units: String, conjunction: String): Regex {
+        val integerCount = "[+−-]?\\d+"
+        return Regex(
+            "$start$cue\\s+(?:(?:$integerCount|\\(\\s*$integerCount\\s*\\))\\s+$units\\s+(?:$conjunction\\s+)?)*" +
+                "(?:$fractionalCount|\\(\\s*$fractionalCount\\s*\\))\\s+$units$end",
+            ignoreCase
+        )
+    }
+
     fun normalize(text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1)): String {
+        // A fractional amount can otherwise be split into a clock and a partial period.
+        if (fractionalEnglishPeriod.containsMatchIn(text) || fractionalRussianPeriod.containsMatchIn(text)) return REJECTED
         // A comma-marked abbreviated year must not fall back to the reference year.
         if (abbreviatedNamedYear.containsMatchIn(text)) return REJECTED
         // An unresolved bare hour must not silently inherit the reference clock.
