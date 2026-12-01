@@ -125,6 +125,33 @@ class AuditRegressionTest {
         }
     }
 
+    @Test fun fractionalOffsetsCannotBecomeUnrelatedClocks() {
+        for (text in listOf(
+            "Remind me in .5 hours at 7pm",
+            "Remind me after 1.50 hours",
+            "Remind me in -0.5 hours at 7pm",
+            "Remind me in 1.5 hours and 20 minutes",
+            "Remind me in 1 hour and 2.5 minutes at 7pm",
+            "Remind me in (0.25) hours at 7pm",
+            "Remind me in 1,5 months at 7pm",
+            "Напомни через .5 часа в 19:00",
+            "Напомни через 1,5 часа в 19:00",
+            "Напомни через 1 час и 2.5 минуты в 19:00",
+            "Напомни через (1,5) часа в 19:00"
+        )) {
+            assertTrue(parse(text).isEmpty(), text)
+        }
+    }
+
+    @Test fun wholeMinuteOffsetsAndDecimalTitleTextRemainSupported() {
+        for (text in listOf("Remind me in 90 minutes", "Напомни через 90 минут")) {
+            assertEquals(Instant.parse("2024-02-28T11:45:00Z"), parse(text).single().instant, text)
+        }
+        val match = parse("Review version 1.5 tomorrow at 7pm").single()
+        assertEquals("Review version 1.5", match.remainingText)
+        assertEquals(LocalDateTime(2024, 2, 29, 19, 0), match.targetDate)
+    }
+
     @Test fun integerRecurrencesAndDecimalTitleTextRemainSupported() {
         for (text in listOf("every 90 minutes at 7pm", "каждые 90 минут в 19:00")) {
             val match = parse(text).single()
