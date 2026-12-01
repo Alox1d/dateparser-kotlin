@@ -40,7 +40,8 @@ internal object EnglishGrammar {
     private val colonClock = "\\d+(?::\\d*)+"
     private val clockTokenEnd = "(?![\\p{L}\\d:])"
     private val clockAfterCue = Regex(
-        "\\b(?:at|today|tomorrow|tomorow|yesterday)\\s+($colonClock)$clockTokenEnd",
+        "\\b(?:at\\s+(?:\\(\\s*)?|(?:today|tomorrow|tomorow|yesterday)\\s+(?=\\d))" +
+            "([+-]?$colonClock)$clockTokenEnd",
         ignoreCase
     )
     // Treat two explicit colon clocks as one range, even if a clock is malformed.
@@ -201,6 +202,7 @@ internal object EnglishGrammar {
         standaloneClockShape.matches(value) && isValidColonClock(value)
 
     private fun isValidColonClock(value: String): Boolean {
+        if (value.startsWith('+') || value.startsWith('-')) return false
         val parts = value.split(':')
         if (parts.size !in 2..3 || parts[0].length > 3 || parts[1].length !in 1..2 ||
             (parts.size == 3 && parts[2].length !in 1..2)) return false

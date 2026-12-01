@@ -75,6 +75,22 @@ class FeedbackRegressionTest {
         }
     }
 
+    @Test fun invalidClockAfterAtCannotHideBehindASignOrParentheses() {
+        for (text in listOf(
+            "Pay tomorrow at (25:00)",
+            "Pay tomorrow at +19:00",
+            "Pay tomorrow at -19:00",
+            "Pay tomorrow at (+19:00)"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun validClockAfterAtCanBeParenthesized() {
+        val match = parser.parse("Pay tomorrow at (19:00)", reference, TimeZone.UTC).single()
+        assertEquals(Instant.parse("2026-10-16T19:00:00Z"), match.instant)
+    }
+
     @Test fun invalidClocksAdjacentToCalendarDatesCannotLeaveDateOnlyMatches() {
         for (text in listOf(
             "Pay March 12 25:00",
