@@ -48,6 +48,27 @@ class DateParserTest {
     @Test fun whitespaceDoesNotCreateEmptyTokens() {
         assertEquals(LocalDateTime(2024, 2, 28, 17, 30, 0), parse("  встреча\n\tв   17:30  ").single().targetDate)
     }
+    @Test fun unicodeSpaceSeparatorsMatchOrdinarySpaces() {
+        val phrases = listOf(
+            "Call Alice tomorrow at 7pm",
+            "Call Alice tomorrow at 7 pm",
+            "Позвонить завтра в 19:00",
+            "every 90 minutes at 7pm",
+            "from 28 February 2028 to 29 February 2028"
+        )
+        for (phrase in phrases) {
+            val expected = parse(phrase)
+            assertTrue(expected.isNotEmpty(), phrase)
+            for (separator in listOf('\u00A0', '\u1680', '\u2007', '\u2009', '\u202F', '\u205F', '\u3000')) {
+                assertEquals(expected, parse(phrase.replace(' ', separator)), "U+${separator.code.toString(16)}: $phrase")
+            }
+        }
+    }
+
+    @Test fun unicodeSpaceSeparatorsDoNotHideInvalidRecurrences() {
+        assertTrue(parse("every\u00A00\u00A0days\u00A0at\u00A07pm").isEmpty())
+    }
+
     @Test fun impossibleDatesAndOverflowingNumbersDoNotBecomeDates() {
         for (text in listOf("31.02.2024", "00.01.2024", "999999999999999999999 hours")) assertTrue(parse(text).isEmpty(), text)
     }
