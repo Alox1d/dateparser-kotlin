@@ -171,6 +171,35 @@ class AuditRegressionTest {
         assertEquals(LocalDateTime(2024, 2, 29, 19, 0), match.targetDate)
         assertEquals("Cost −5 credits, call", match.remainingText)
     }
+    @Test fun fractionalRecurrencesCannotBecomeDifferentReminders() {
+        for (text in listOf(
+            "Call every 1.5 hours at 7pm",
+            "Call every 1,5 hours at 7pm",
+            "every .5 hours at 7pm",
+            "every 1.5 hours and 20 minutes at 7pm",
+            "every 1 hour and 2.5 minutes at 7pm",
+            "every 1 hour 2.5 minutes at 7pm",
+            "every (1.5) hours at 7pm",
+            "каждые (1,5) часа в 17:30",
+            "каждые 1 час и 2,5 минуты в 17:30",
+            "каждые 1,5 часа в 17:30",
+            "каждые 1.5 часа в 17:30"
+        )) {
+            assertTrue(parse(text).isEmpty(), text)
+        }
+    }
+
+    @Test fun integerRecurrencesAndDecimalTitleTextRemainSupported() {
+        for (text in listOf("every 90 minutes at 7pm", "каждые 90 минут в 19:00")) {
+            val match = parse(text).single()
+            assertEquals(DateTimePeriod(hours = 1, minutes = 30), match.recurrence, text)
+            assertEquals(LocalDateTime(2024, 2, 28, 19, 0), match.targetDate, text)
+        }
+        val match = parse("Log 1.5 hours of training tomorrow at 7pm").single()
+        assertEquals("Log 1.5 hours of training", match.remainingText)
+        assertEquals(LocalDateTime(2024, 2, 29, 19, 0), match.targetDate)
+    }
+
     @Test fun invalidRecurrenceCannotLeaveAnUnrelatedClockMatch() {
         for (text in listOf("every -100 days at 17:30", "каждые -100 дней в 17:30", "every +0 days at 17:30", "every 000 days at 17:30")) {
             assertTrue(parse(text).isEmpty(), text)

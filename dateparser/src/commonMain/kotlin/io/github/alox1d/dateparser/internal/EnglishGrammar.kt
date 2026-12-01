@@ -71,9 +71,25 @@ internal object EnglishGrammar {
     private val compound = Regex("\\b(?:in|after|every)\\s+$periodCount\\s+$unit(?:\\s+and\\s+$periodCount\\s+$unit)+\\b", ignoreCase)
     private val conjunction = Regex("\\s+and\\s+", ignoreCase)
 
+    private val fractionalCount = "[+−-]?\\d*[.,]\\d+"
+    private val russianPeriodUnit = "(?:секунд[ауые]?|минут[ауые]?|час(?:а|ов)?|день|дня|дней|" +
+        "недел[яиюь]|месяц(?:а|ев)?|год(?:а|ов)?|лет)"
+    private val fractionalEnglishRecurrence = fractionalRecurrence("every", unit, "and")
+    private val fractionalRussianRecurrence = fractionalRecurrence("кажд(?:ый|ые|ая|ую|ое)", russianPeriodUnit, "и")
+
+    private fun fractionalRecurrence(cue: String, units: String, conjunction: String): Regex {
+        return Regex(
+            "$start$cue\\s+(?:(?:$periodCount|\\(\\s*$periodCount\\s*\\))\\s+$units\\s+(?:$conjunction\\s+)?)*" +
+                "(?:$fractionalCount|\\(\\s*$fractionalCount\\s*\\))\\s+$units$end",
+            ignoreCase
+        )
+    }
+
     fun normalize(text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1)): String {
         // A comma-marked signed or abbreviated year cannot fall back to the reference year.
         if (invalidCommaNamedYear.containsMatchIn(text)) return REJECTED
+        // A fractional interval must not become a shorter repeat or a one-time match.
+        if (fractionalEnglishRecurrence.containsMatchIn(text) || fractionalRussianRecurrence.containsMatchIn(text)) return REJECTED
         // An unresolved bare hour must not silently inherit the reference clock.
         // Only explicit AM/PM or minutes disambiguate these otherwise partial matches.
         val ambiguousAtHour = Regex("\\bat\\s+\\d{1,3}\\b(?!\\s*(?:[:.]\\d|[ap]\\.?m\\.?))", ignoreCase)
