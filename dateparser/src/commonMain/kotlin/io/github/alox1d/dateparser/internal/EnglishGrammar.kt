@@ -48,6 +48,10 @@ internal object EnglishGrammar {
         "$start(?:(every|each)\\s+)?(?:the\\s+)?(first|second|third|fourth|fifth|last|\\d+(?:st|nd|rd|th))\\s+($weekdayNames)\\s+of\\s+next\\s+month$end",
         ignoreCase
     )
+    private val ambiguousSecondRecurrence = Regex(
+        "${start}every\\s+second\\s+(?:minute|hour|day|week|month|year)$end",
+        ignoreCase
+    )
     private val unit = "(?:years?|months?|weeks?|days?|hours?|minutes?|seconds?)"
     private val compound = Regex("\\b(?:in|after|every)\\s+[+-]?\\d+\\s+$unit(?:\\s+and\\s+[+-]?\\d+\\s+$unit)+\\b", ignoreCase)
     private val conjunction = Regex("\\s+and\\s+", ignoreCase)
@@ -55,6 +59,8 @@ internal object EnglishGrammar {
     fun normalize(text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1)): String {
         // A comma-marked abbreviated year must not fall back to the reference year.
         if (abbreviatedNamedYear.containsMatchIn(text)) return REJECTED
+        // "Every second day" uses an ordinal, so do not parse it as one second plus one day.
+        if (ambiguousSecondRecurrence.containsMatchIn(text)) return REJECTED
         // An unresolved bare hour must not silently inherit the reference clock.
         // Only explicit AM/PM or minutes disambiguate these otherwise partial matches.
         val ambiguousAtHour = Regex("\\bat\\s+\\d{1,3}\\b(?!\\s*(?:[:.]\\d|[ap]\\.?m\\.?))", ignoreCase)
