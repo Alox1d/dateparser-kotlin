@@ -10,6 +10,27 @@ class EnglishGrammarTest {
     private fun parse(text: String, order: DateOrder? = null) =
         DateParser().parse(EnglishGrammar.normalize(text, order, reference.toLocalDateTime(TimeZone.UTC).date), reference, TimeZone.UTC)
 
+    @Test fun ordinalCountsCannotBeReadAsSecondsPlusAnotherUnit() {
+        val parser = DateParser()
+        for (text in listOf(
+            "Measure every second minute at 7pm",
+            "Measure every second hour at 7pm",
+            "Pay rent every second day at 7pm",
+            "Pay rent every SECOND week at 7pm",
+            "Pay rent every second month at 7pm",
+            "Pay rent every second year at 7pm",
+            "Take a sample every second day of next month at 7pm"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+        val eachSecond = parser.parse("Measure every second at 7pm", reference, TimeZone.UTC).single()
+        val alternateDays = parser.parse("Pay rent every 2 days at 7pm", reference, TimeZone.UTC).single()
+        val inTitle = parser.parse("Review the second day tomorrow at 7pm", reference, TimeZone.UTC).single()
+        assertEquals(DateTimePeriod(seconds = 1), eachSecond.recurrence)
+        assertEquals(DateTimePeriod(days = 2), alternateDays.recurrence)
+        assertEquals("Review the second day", inTitle.remainingText)
+    }
+
     @Test fun namedDatesUseNaturalYearAndBothOrders() {
         for (text in listOf("31 December 2026", "December 31, 2026", "Dec. 31st,2026", "31st Dec 2026", "December 31,2026")) {
             assertEquals(LocalDateTime(2026,12,31,10,15,21), parse(text).single().targetDate, text)
