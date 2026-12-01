@@ -71,7 +71,17 @@ dependencies {
 application { mainClass.set("ReminderExample") }
 ```
 
-Save this as `src/main/java/ReminderExample.java`:
+In Maven, declare the dependency under `<dependencies>` in `pom.xml`.
+
+```xml
+<dependency>
+  <groupId>io.github.alox1d</groupId>
+  <artifactId>dateparser-kotlin-jvm</artifactId>
+  <version>0.1.4</version>
+</dependency>
+```
+
+Save the same Java example as `src/main/java/ReminderExample.java` for either build tool.
 
 ```java
 import io.github.alox1d.dateparser.DateMatch;
@@ -97,6 +107,6 @@ public class ReminderExample {
 }
 ```
 
-Run the `run` Gradle task. It prints `Buy milk` and `2026-07-04T19:00:00Z`. An unresolved input gives an empty list. The JVM artifact also runs on Java 8. Use a supported JDK to run your version of Gradle.
+Run the Gradle `run` task or `mvn compile exec:java -Dexec.mainClass=ReminderExample`. The example prints `Buy milk` and `2026-07-04T19:00:00Z`. An unresolved input gives an empty list. The JVM artifact also runs on Java 8. Use a JDK supported by your build tool.
 
 This example is covered by the repository's [MIT license and author attribution](../../LICENSE).
