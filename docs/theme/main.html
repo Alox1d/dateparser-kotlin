@@ -4,6 +4,22 @@
 {% if page and page.meta.description %}
 <meta name="description" content="{{ page.meta.description | e }}">
 {% endif %}
+{% if page and page.canonical_url %}
+{% set preview_alt = "A reminder note pointing to a calendar showing 19:00" %}
+{% if page.file.src_uri.startswith("ru/") %}
+{% set preview_alt = "Лист с напоминанием и календарь, на котором указано 19:00" %}
+{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ (page.meta.title or config.site_name) | e }}">
+<meta property="og:description" content="{{ (page.meta.description or config.site_description) | e }}">
+<meta property="og:url" content="{{ page.canonical_url | e }}">
+<meta property="og:image" content="{{ config.site_url | trim('/') }}/assets/dateparser-social-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="{{ preview_alt | e }}">
+<meta name="twitter:card" content="summary_large_image">
+{% endif %}
 {% if page and page.file.src_uri in ["index.md", "en/index.md", "ru/index.md"] %}
 <link rel="alternate" hreflang="en" href="https://alox1d.github.io/dateparser-kotlin/en/">
 <link rel="alternate" hreflang="ru" href="https://alox1d.github.io/dateparser-kotlin/ru/">
