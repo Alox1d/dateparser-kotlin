@@ -48,6 +48,8 @@ kotlin {
 
 The same coordinates work in a Kotlin/JVM or Android project. Gradle selects the platform artifact automatically.
 
+The examples use Kotlin **2.3.20** and kotlinx-datetime **0.8.0**. In a separate JVM project, the 0.1.4 example also compiled with Kotlin 2.2.0 after opting in to `kotlin.time.ExperimentalTime`. Kotlin 2.0.21 could not read the published Kotlin metadata.
+
 ## Usage
 
 ```kotlin
