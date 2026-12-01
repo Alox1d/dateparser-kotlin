@@ -65,6 +65,10 @@ internal object EnglishGrammar {
         "$start(?:(every|each)\\s+)?(?:the\\s+)?(first|second|third|fourth|fifth|last|\\d+(?:st|nd|rd|th))\\s+($weekdayNames)\\s+of\\s+next\\s+month$end",
         ignoreCase
     )
+    private val ambiguousSecondRecurrence = Regex(
+        "${start}every\\s+second\\s+(?:minute|hour|day|week|month|year)$end",
+        ignoreCase
+    )
     private val unit = "(?:years?|months?|weeks?|days?|hours?|minutes?|seconds?)"
     private val periodCount = "[+−-]?\\d+"
     private val compoundCount = Regex(periodCount)
@@ -110,6 +114,8 @@ internal object EnglishGrammar {
         if (invalidCommaNamedYear.containsMatchIn(text)) return REJECTED
         // A fractional amount can otherwise be split into a clock and a partial period.
         if (fractionalEnglishPeriod.containsMatchIn(text) || fractionalRussianPeriod.containsMatchIn(text)) return REJECTED
+        // "Every second day" uses an ordinal, so do not parse it as one second plus one day.
+        if (ambiguousSecondRecurrence.containsMatchIn(text)) return REJECTED
         // An unresolved bare hour must not silently inherit the reference clock.
         // Only explicit AM/PM or minutes disambiguate these otherwise partial matches.
         val ambiguousAtHour = Regex("\\bat\\s+\\d{1,3}\\b(?!\\s*(?:[:.]\\d|[ap]\\.?m\\.?))", ignoreCase)
