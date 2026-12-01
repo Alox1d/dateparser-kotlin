@@ -180,6 +180,8 @@ Relative hours/minutes/seconds are elapsed time; relative days/months/years use 
 
 A range end with no date inherits the start's calendar date. An earlier end clock rolls to the next day; inverted explicit dates return no match. Relative offsets used as range ends are currently rejected. Explicit DST gaps/overlaps follow kotlinx-datetime resolution rules, and both local boundaries reflect the resolved instants. A recognized invalid date/AMPM clock, an unresolved ambiguous slash date or a numeric overflow rejects the entire input, avoiding an unrelated partial match. `remainingText` preserves reminder words and case, but is not a byte-for-byte reconstruction or a source span.
 
+IANA time-zone conversions use the rules available to `kotlinx-datetime` on the platform. Runtimes with different time-zone data can return different `instant` values for the same local date and zone. Record the runtime and time-zone data version when comparing results across devices.
+
 
 ## Android Compose reminder demo
 
