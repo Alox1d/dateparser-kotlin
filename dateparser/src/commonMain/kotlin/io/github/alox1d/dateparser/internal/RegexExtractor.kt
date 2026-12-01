@@ -8,7 +8,13 @@ internal object RegexExtractor {
             .filter { !it.is_regex && it.value == 0.0 && it.regex_char in setOf("s", "m", "h", "d", "w", "K", "y") }
             .map { it.text.lowercase() }.toSet()
     }
-    private fun matchingText(text: String): String = text.trim { it in ",.;!?()" }
+    private fun matchingText(text: String): String {
+        val token = text.trim { it in ",.;!?()" }
+        if (token.length <= 1 || !token.startsWith('−')) return token
+        val digits = token.substring(1)
+        // Normalize a numeric minus for parsing while keeping the original title token.
+        return if (digits.all { it in '0'..'9' }) "-$digits" else token
+    }
     fun parsingText(expression: Expression): String {
         if (!expression.is_regex) return expression.text
         val value = matchingText(expression.text)

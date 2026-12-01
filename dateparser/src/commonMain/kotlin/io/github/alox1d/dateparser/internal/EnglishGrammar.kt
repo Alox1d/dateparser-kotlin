@@ -66,7 +66,9 @@ internal object EnglishGrammar {
         ignoreCase
     )
     private val unit = "(?:years?|months?|weeks?|days?|hours?|minutes?|seconds?)"
-    private val compound = Regex("\\b(?:in|after|every)\\s+[+-]?\\d+\\s+$unit(?:\\s+and\\s+[+-]?\\d+\\s+$unit)+\\b", ignoreCase)
+    private val periodCount = "[+−-]?\\d+"
+    private val compoundCount = Regex(periodCount)
+    private val compound = Regex("\\b(?:in|after|every)\\s+$periodCount\\s+$unit(?:\\s+and\\s+$periodCount\\s+$unit)+\\b", ignoreCase)
     private val conjunction = Regex("\\s+and\\s+", ignoreCase)
 
     fun normalize(text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1)): String {
@@ -131,7 +133,7 @@ internal object EnglishGrammar {
             date(candidate.groupValues[1], candidate.groupValues[2].toIntOrNull() ?: 0, candidate.groupValues[3])
         }
         for (candidate in compound.findAll(text)) {
-            if (Regex("[+-]?\\d+").findAll(candidate.value).any { (it.value.toIntOrNull() ?: 0) <= 0 }) return REJECTED
+            if (compoundCount.findAll(candidate.value).any { (it.value.toIntOrNull() ?: 0) <= 0 }) return REJECTED
         }
         if (rejected) return REJECTED
         var result = dayFirst.replace(text) { m -> date(m.groupValues[2], month(m.groupValues[4]), m.groupValues[5], m.groupValues[3], m.groupValues[1]) }
