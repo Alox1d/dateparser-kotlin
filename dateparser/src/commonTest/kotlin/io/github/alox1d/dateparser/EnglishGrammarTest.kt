@@ -133,16 +133,20 @@ class EnglishGrammarTest {
         }
     }
     @Test fun signedNamedYearsCannotFallBackToTheReferenceYear() {
+        val parser = DateParser()
         for (text in listOf(
             "Pay rent March 12, -2026",
             "Pay rent March 12, +2026 at 5pm",
             "Pay rent 12 March, -2026 at 5pm",
             "Pay rent 12 March, +2026",
-            "Pay rent March 12th, -26"
+            "Pay rent March 12th, -26",
+            "Pay rent March 12, −2026",
+            "Pay rent 12 March, −2026 at 5pm"
         )) {
-            assertTrue(parse(text).isEmpty(), text)
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
         }
-        assertEquals(LocalDate(2026, 3, 12), parse("Pay rent March 12, 2026").single().targetDate.date)
+        val valid = parser.parse("Pay rent March 12, 2026", reference, TimeZone.UTC).single()
+        assertEquals(LocalDate(2026, 3, 12), valid.targetDate.date)
     }
     @Test fun todayAndYesterdayRetainLocalClockAcrossBoundaries() {
         assertEquals(LocalDateTime(2024,2,28,10,15,21),parse("today").single().targetDate)
