@@ -4,11 +4,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.ViewModelProvider
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { ReminderTheme { ReminderScreen() } }
+        val session = ViewModelProvider(this)[ReminderSession::class.java]
+        setContent { ReminderTheme { ReminderScreen(session) } }
     }
 }
