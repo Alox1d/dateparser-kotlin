@@ -43,7 +43,7 @@ kotlin {
 
 The same coordinates work in a Kotlin/JVM or Android project. Gradle selects the platform artifact automatically.
 
-The examples use Kotlin **2.3.20** and kotlinx-datetime **0.8.0**. In a separate JVM project, the 0.1.4 example also compiled with Kotlin 2.2.0 after opting in to `kotlin.time.ExperimentalTime`. Kotlin 2.0.21 could not read the published Kotlin metadata.
+The examples use Kotlin **2.3.20** and kotlinx-datetime **0.8.0**. A separate JVM project built and ran with the published 1.0.0 on Kotlin 2.2.0 after adding `@file:OptIn(kotlin.time.ExperimentalTime::class)`. Kotlin 2.0.21 could not read the library's Kotlin metadata.
 
 ## Usage
 
@@ -151,7 +151,7 @@ Run `./gradlew :dateparser:checkKotlinAbi` on macOS with Xcode and the Android S
 
 ## Platforms and build
 
-Targets: Android API 26+, JVM (Java 8+), iOS arm64 device and Apple Silicon simulator. Kotlin 2.3.20, kotlinx-datetime 0.8.0, AGP 8.13.2 and Gradle 8.13 are pinned. Building requires JDK 17-21 and Android SDK 35. iOS compilation/tests additionally require full Xcode on macOS; CI uses an arm64 macOS runner.
+Targets: Android API 26+, JVM (Java 8+), iOS arm64 device and Apple Silicon simulator. Kotlin 2.3.20, kotlinx-datetime 0.8.0, AGP 8.13.2 and Gradle 8.13 are pinned. Building requires JDK 17-21 and Android SDK 35. iOS compilation/tests additionally require full Xcode on macOS; CI uses an arm64 macOS runner. Runtime smoke tests on the published 1.0.0 artifacts passed on Java 8 and Android 8 (API 26).
 
 Run the relevant checks from the repository root:
 
