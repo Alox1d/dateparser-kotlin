@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Define the 1.x compatibility contract and add binary API snapshots for JVM, Android and iOS.
 - Resolve English and Russian weekday ranges across month and year boundaries. Preserve the start clock for a weekday end without its own clock and reject invalid or inverted boundaries.
 - Reject ambiguous or malformed dates and clocks without partial matches. Preserve separate ISO/YMD dates after English dates, validate yearless leap-day range boundaries, and recognize Unicode spaces and minus signs.
 - Support four-digit duration counts. Reject fractional and ambiguous ordinal recurrences and relative periods that exceed the supported numeric range.

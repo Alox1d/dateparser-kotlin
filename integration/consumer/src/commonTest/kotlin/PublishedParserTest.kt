@@ -44,6 +44,14 @@ class PublishedParserTest {
         )
     }
 
+    @Test fun distinguishesPartialInputFromRejectedAmbiguity() {
+        assertTrue(parse("31.04").isEmpty())
+        val partial = parse("tomorrow and 31.04").single()
+        assertEquals(Instant.parse("2024-02-29T10:15:00Z"), partial.instant)
+        assertEquals("31.04", partial.remainingText)
+        assertTrue(parse("today at 12:00 and 02/03/2026").isEmpty())
+    }
+
     @Test fun explicitUsAndEuropeanNumericOrder() {
         assertTrue(parse("03/04/2026").isEmpty())
         assertEquals(LocalDate(2026, 3, 4), parser.parse("03/04/2026", DateOrder.MDY, reference, TimeZone.UTC).single().targetDate.date)

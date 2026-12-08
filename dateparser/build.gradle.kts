@@ -14,6 +14,8 @@ version = providers.gradleProperty("releaseVersion").getOrElse("0.1.4")
 
 kotlin {
     explicitApi()
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+    abiValidation { enabled.set(true) }
     android {
         namespace = "io.github.alox1d.dateparser"
         compileSdk = 35

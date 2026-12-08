@@ -140,6 +140,15 @@ This is a one-off date, not an ordinal recurrence rule. The recognized unsupport
 
 `ParseOptions(errorLimit = 1.0, minimumPrevalence = 50.0)` controls fuzzy matching and rule thresholds. `errorLimit` accepts 0..1; `minimumPrevalence` accepts 0..100. Blank text returns an empty list. Working state is independent per call.
 
+## Compatibility in 1.x
+
+- The public Kotlin contract includes `DateParser` and both `parse` overloads, `DateMatch`, `ParseOptions`, and the three `DateOrder` entries. We preserve parameter names, types and defaults. The two data classes keep their constructor fields and order, including their generated `copy` and destructuring functions.
+- `parse` returns a read-only list of zero or more matches. Use an explicit reference instant and timezone for reproducible parsing with the same timezone rules. The reference must be convertible to a local date and time in that zone. Each match gives the resolved instant and optional range or recurrence data for the caller to review and use.
+- Documented date and clock rules are covered by regression tests. Fixes may correct invalid or partial matches. The relative order of multiple matches, exact scores, and the formatting of the remaining text may change as rules improve.
+- The deprecated Android facade keeps its documented entry points, model and zero sentinels in 1.x. Dependency compatibility follows the tested Kotlin and kotlinx-datetime versions below. iOS delivers Kotlin/Native variants for Kotlin Multiplatform consumers.
+
+Run `./gradlew :dateparser:checkKotlinAbi` on macOS with Xcode and the Android SDK before releasing. It compares JVM, Android and both iOS ABI snapshots. Review a proposed API change before regenerating the snapshots with `:dateparser:updateKotlinAbi` in a separate Gradle invocation.
+
 ## Platforms and build
 
 Targets: Android API 26+, JVM (Java 8+), iOS arm64 device and Apple Silicon simulator. Kotlin 2.3.20, kotlinx-datetime 0.8.0, AGP 8.13.2 and Gradle 8.13 are pinned. Building requires JDK 17-21 and Android SDK 35. iOS compilation/tests additionally require full Xcode on macOS; CI uses an arm64 macOS runner.
@@ -188,7 +197,7 @@ Relative hours/minutes/seconds are elapsed time; relative days/months/years use 
 
 Use `every 2 days` for alternate days. `every second day` returns no match.
 
-A range end with no date inherits the start's calendar date. A named weekday at either end uses the original reference date, and an end weekday earlier than the start gives no match. An earlier end clock rolls to the next day; inverted explicit dates return no match. Relative offsets used as range ends are currently rejected. Explicit DST gaps/overlaps follow kotlinx-datetime resolution rules, and both local boundaries reflect the resolved instants. A recognized invalid date/AMPM clock, an unresolved ambiguous slash date or a numeric overflow rejects the entire input, avoiding an unrelated partial match. `remainingText` preserves reminder words and case, but is not a byte-for-byte reconstruction or a source span.
+A range end with no date inherits the start's calendar date. A named weekday at either end uses the original reference date, and an end weekday earlier than the start gives no match. An earlier end clock rolls to the next day; inverted explicit dates return no match. Relative offsets used as range ends are currently rejected. Explicit DST gaps/overlaps follow kotlinx-datetime resolution rules, and both local boundaries reflect the resolved instants. Recognized ambiguous slash dates without a date order and recognized malformed clock tokens can reject the entire input. Other invalid or unsupported text can remain alongside a valid match. With a fixed reference, `31.04` alone yields no match, while `tomorrow and 31.04` can resolve tomorrow and leave `31.04` in the remaining text. `remainingText` preserves reminder words and case, but is not a byte-for-byte reconstruction or a source span.
 
 IANA time-zone conversions use the rules available to `kotlinx-datetime` on the platform. Runtimes with different time-zone data can return different `instant` values for the same local date and zone. Record the runtime and time-zone data version when comparing results across devices.
 

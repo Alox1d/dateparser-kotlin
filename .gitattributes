@@ -1,1 +1,4 @@
 *.bat text eol=crlf whitespace=cr-at-eol
+
+# The Kotlin ABI dumper adds a trailing blank line to JVM and Android snapshots.
+/dateparser/api/*/dateparser.api whitespace=-blank-at-eof
