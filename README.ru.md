@@ -43,7 +43,7 @@ kotlin {
 
 Те же координаты подходят для Kotlin/JVM и Android. Gradle автоматически выбирает артефакт нужной платформы.
 
-В примерах используются Kotlin **2.3.20** и kotlinx-datetime **0.8.0**. В отдельном JVM-проекте пример с 0.1.4 также скомпилировался с Kotlin 2.2.0 после включения `kotlin.time.ExperimentalTime`. Компилятор Kotlin 2.0.21 не смог прочитать метаданные опубликованной библиотеки.
+В примерах используются Kotlin **2.3.20** и kotlinx-datetime **0.8.0**. Отдельный JVM-проект с опубликованной зависимостью 1.0.0 скомпилировался и запустился на Kotlin 2.2.0 после добавления `@file:OptIn(kotlin.time.ExperimentalTime::class)`. Компилятор Kotlin 2.0.21 не смог прочитать метаданные библиотеки.
 
 ## Использование
 
@@ -150,7 +150,7 @@ val eu = parser.parse("03/04/2026", DateOrder.DMY, reference, TimeZone.UTC)
 
 ## Платформы и сборка
 
-Целевые платформы: Android API 26+, JVM (Java 8+), iOS arm64 и симулятор на Apple Silicon. Зафиксированы Kotlin 2.3.20, kotlinx-datetime 0.8.0, AGP 8.13.2 и Gradle 8.13. Для сборки нужны JDK 17-21 и Android SDK 35. Для компиляции и тестов iOS дополнительно нужен полный Xcode на macOS; CI использует macOS arm64.
+Целевые платформы: Android API 26+, JVM (Java 8+), iOS arm64 и симулятор на Apple Silicon. Зафиксированы Kotlin 2.3.20, kotlinx-datetime 0.8.0, AGP 8.13.2 и Gradle 8.13. Для сборки нужны JDK 17-21 и Android SDK 35. Для компиляции и тестов iOS дополнительно нужен полный Xcode на macOS; CI использует macOS arm64. Проверки опубликованных артефактов 1.0.0 прошли на Java 8 и Android 8 (API 26).
 
 ```sh
 ./gradlew :dateparser:jvmTest :dateparser:testAndroidHostTest :app:assembleDebug
