@@ -169,7 +169,7 @@ Run the relevant checks from the repository root:
 
 The same common behavior suite runs on JVM, Android host tests and iOS simulator. This is not Android device instrumentation coverage. Using the library in shared Kotlin iOS code is supported; a standalone Swift/XCFramework distribution is not part of this release.
 
-**Android API 24:** the published AAR declares `minSdk 26`, so Android 24 consumers cannot use it as-is. kotlinx-datetime uses `java.time` on Android; older API levels require [core library desugaring](https://developer.android.com/studio/write/java8-support) enabled by the consuming app. An isolated build with `minSdk 24` and `coreLibraryDesugaring` (`desugar_jdk_libs:2.1.5`) passed APK compilation, JVM/Android host tests, local KMP publication metadata checks, and a separate Gradle consumer. This verifies **build compatibility only**: no API 24 runtime image was available to test actual date parsing on a device. The supported minimum therefore remains 26.
+**Android API 24.** The published AAR declares `minSdk 26`. An experimental local build from the 1.0.0 source with `minSdk 24` passed 101 instrumented public API tests and eight checks in a minified release app on an ARM64 Android 7.0 emulator. The separate test app used `coreLibraryDesugaring` with `desugar_jdk_libs:2.1.5`. Its control build without desugaring failed at runtime when loading `java.time.ZoneOffset`. [Android desugaring setup](https://developer.android.com/studio/write/java8-support)
 
 ## Local development and publication checks
 
