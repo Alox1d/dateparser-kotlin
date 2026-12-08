@@ -1605,7 +1605,7 @@ internal class DateCases(private val reference: LocalDateTime) {
                                 indexes,
                                 context,
                                 prevalence,
-                                OptionModel(validMode = ValidModes.certified)
+                                OptionModel(validMode = ValidModes.certified, isReferenceWeekday = true)
                             )
                         );
                     }
@@ -2268,7 +2268,8 @@ internal data class OptionModel(
     val isOffset: Boolean = false,
     val isFixed: Boolean = false,
     val isExplicitDate: Boolean = false,
-    val validMode: ValidModes? = null
+    val validMode: ValidModes? = null,
+    val isReferenceWeekday: Boolean = false
 )
 
 internal data class ParsedTime(

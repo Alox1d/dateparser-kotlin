@@ -77,10 +77,13 @@ public class DateParser(private val clock: Clock = Clock.System) {
                 } ?: resolve(parsed.target_date, localReference).toInstant(timeZone)
                 val start = instant.toLocalDateTime(timeZone)
                 val endInstant = parsed.max_date.takeIf { it.hasFields() }?.let { fields ->
-                    if (!validExplicitDate(fields, start)) return@mapNotNull null
-                    var end = resolve(fields, start).toInstant(timeZone)
+                    // A weekday day-number was computed relative to the original reference month.
+                    val referenceWeekday = fields.isReferenceWeekday && fields.months == null && fields.years == null
+                    val endReference = if (referenceWeekday) LocalDateTime(localReference.date, start.time) else start
+                    if (!validExplicitDate(fields, endReference)) return@mapNotNull null
+                    var end = resolve(fields, endReference).toInstant(timeZone)
                     if (end < instant) {
-                        if (fields.hasExplicitDate) return@mapNotNull null
+                        if (fields.hasExplicitDate || referenceWeekday) return@mapNotNull null
                         end = resolve(fields, LocalDateTime(start.date.plus(1, DateTimeUnit.DAY), start.time)).toInstant(timeZone)
                     }
                     if (end < instant) return@mapNotNull null

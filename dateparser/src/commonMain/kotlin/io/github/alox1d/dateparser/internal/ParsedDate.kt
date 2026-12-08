@@ -141,7 +141,10 @@ internal class ParseEngine(reference: LocalDateTime) {
                 TimeTypes.minutes -> timeList.minutes = parsedTime
 
                 TimeTypes.hours -> timeList.hours = parsedTime
-                TimeTypes.dates -> timeList.dates = parsedTime
+                TimeTypes.dates -> {
+                    timeList.dates = parsedTime
+                    timeList.isReferenceWeekday = parsedTime.options?.isReferenceWeekday == true
+                }
                 TimeTypes.months, TimeTypes.nMonth -> timeList.months = parsedTime
                 TimeTypes.years -> timeList.years = parsedTime
             }
@@ -521,6 +524,7 @@ internal class ParseEngine(reference: LocalDateTime) {
         }
 internal class TimeList() {
         var hasExplicitDate: Boolean = false
+        var isReferenceWeekday: Boolean = false
         var fixedHours: Int? = null
         var fixedMinutes: Int? = null
         var fixedSeconds: Int? = null

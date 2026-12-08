@@ -89,6 +89,19 @@ internal object EnglishGrammar {
         )
     }
 
+    private val russianRangeWeekdays = mapOf(
+        "понедельника" to "понедельник", "вторника" to "вторник", "среды" to "среда",
+        "четверга" to "четверг", "пятницы" to "пятница", "субботы" to "суббота",
+        "воскресенья" to "воскресенье"
+    )
+    private val russianRangeClock = "(?:в\\s+)?[+-]?$colonClock$clockTokenEnd"
+    private val russianRangeClockToken = Regex("$start[+-]?$colonClock$clockTokenEnd")
+    private val russianRangeEndpoint =
+        "(?:(${russianRangeWeekdays.keys.joinToString("|")}|$normalizedDate)(?:\\s+$russianRangeClock)?|$russianRangeClock)"
+    private val russianWeekdayRange = Regex(
+        "${start}с\\s+$russianRangeEndpoint\\s+до\\s+$russianRangeEndpoint$end", ignoreCase
+    )
+
     private val rangeOpening = Regex("(?<!\\S)\\(?(?:from|с)\\s+", ignoreCase)
     private val rangeDivider = Regex("\\s+(?:to|until|до)\\s+$", ignoreCase)
     private val rangeStartClock = Regex(
@@ -258,7 +271,26 @@ internal object EnglishGrammar {
         if (clockAfterCalendarDate.findAll(result).any { !isSupportedColonClock(it.groupValues[1]) }) return REJECTED
         result = nextPeriod.replace(result) { "in 1 ${it.groupValues[1].lowercase()}" }
         result = weekday.replace(result) { if (it.groupValues[1].isEmpty()) "on ${it.value}" else it.value }
+        if (result.contains("до", ignoreCase = true)) {
+            result = russianWeekdayRange.replace(result) { range ->
+                if (russianRangeClockToken.findAll(range.value).any { !isSupportedColonClock(it.value) }) {
+                    rejected = true
+                    range.value
+                } else normalizeRussianWeekdays(range)
+            }
+        }
+        if (rejected) return REJECTED
         return compound.replace(result) { conjunction.replace(it.value, " ").replace("+", "") }
+    }
+
+    private fun normalizeRussianWeekdays(range: MatchResult): String {
+        var normalized = range.value
+        for (endpoint in listOfNotNull(range.groups[2], range.groups[1])) {
+            val weekday = russianRangeWeekdays[endpoint.value.lowercase()] ?: continue
+            val offset = endpoint.range.first - range.range.first
+            normalized = normalized.replaceRange(offset, offset + endpoint.value.length, "в $weekday")
+        }
+        return normalized
     }
 
     private fun isSupportedColonClock(value: String): Boolean =
