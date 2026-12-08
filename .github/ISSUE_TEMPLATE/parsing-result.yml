@@ -1,0 +1,60 @@
+name: Parsing result
+description: Share a phrase that gives an unexpected result or no match.
+title: "[Parsing] "
+body:
+  - type: markdown
+    attributes:
+      value: Use a short example with made-up reminder text that triggers the same result.
+  - type: textarea
+    id: phrase
+    attributes:
+      label: Input text
+      description: Include the exact spelling and punctuation of the example.
+      placeholder: Buy milk tomorrow at 7pm
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Reference instant
+      description: The instant passed as reference, or the time at which you ran the example.
+      placeholder: "2026-07-03T10:15:00Z"
+    validations:
+      required: true
+  - type: input
+    id: time-zone
+    attributes:
+      label: Timezone
+      description: The zone ID passed as timeZone, or the system zone used for the example.
+      placeholder: Europe/Berlin
+    validations:
+      required: true
+  - type: dropdown
+    id: date-order
+    attributes:
+      label: Numeric date order
+      description: Which DateOrder, if any, did you pass to parse?
+      options:
+        - No override
+        - MDY
+        - DMY
+        - YMD
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+      description: >-
+        Include the expected and returned values, any relevant end date or repeat interval, and any non-default ParseOptions.
+      placeholder: |
+        Expected:
+        Actual:
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Library version and platform
+      placeholder: DateParser 1.0.0, Android 15 (API 35)
+    validations:
+      required: true
