@@ -23,6 +23,8 @@ class WeekdayRangeTest {
         val dated = assertRange("Встреча с пятницы в 17:30 до понедельника в 19:30", reference,
             "2026-03-13T17:30:00Z", "2026-03-16T19:30:00Z")
         assertEquals("Встреча", dated.remainingText)
+        assertRange("Встреча с пятницы (17:30) до понедельника (19:30)", reference,
+            "2026-03-13T17:30:00Z", "2026-03-16T19:30:00Z")
         assertRange("Встреча с 13.03.2026 до понедельника", reference,
             "2026-03-13T10:15:00Z", "2026-03-16T10:15:00Z")
         assertRange("Встреча с воскресенья до среды", "2026-03-28T10:15:00Z",
@@ -32,7 +34,15 @@ class WeekdayRangeTest {
 
     @Test fun rejectsInvalidClocksOnRussianWeekdayEndpoints() {
         val reference = Instant.parse("2026-03-10T10:15:00Z")
-        for (text in listOf("с пятницы 25:00 до понедельника", "с пятницы до понедельника -17:30")) {
+        val invalid = listOf(
+            "с пятницы 25:00 до понедельника",
+            "с пятницы до понедельника -17:30",
+            "с пятницы (25:00) до понедельника",
+            "с пятницы до понедельника (25:00)",
+            "с пятницы −17:30 до понедельника",
+            "с пятницы до понедельника −17:30"
+        )
+        for (text in invalid) {
             assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
         }
     }
