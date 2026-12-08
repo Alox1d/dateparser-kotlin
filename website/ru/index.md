@@ -165,7 +165,7 @@ python3 scripts/generate_rules.py --check
 
 Один общий набор поведенческих тестов выполняется на JVM, Android host и симуляторе iOS. Android host-тесты выполняются на JVM; передача события в календарь отдельно проверяется инструментальными тестами Android-примера. Подключение в общий Kotlin-код приложения iOS предусмотрено; отдельный выпуск Swift/XCFramework в эту версию не входит.
 
-**Android API 24:** у опубликованного AAR задан `minSdk 26`. kotlinx-datetime использует `java.time`, а на более старых API приложению понадобится [core library desugaring](https://developer.android.com/studio/write/java8-support). В отдельной пробной сборке с `minSdk 24` и `coreLibraryDesugaring` (`desugar_jdk_libs:2.1.5`) успешно собраны APK, JVM/Android host tests, проверены локальные KMP-артефакты и независимый Gradle consumer. Но это подтверждает **только совместимость сборки**: на Mac не было эмулятора API 24 для проверки выполнения парсера. Поддерживаемый минимум пока 26.
+**Android API 24.** У опубликованного AAR задан `minSdk 26`. Экспериментальная сборка из исходников 1.0.0 с `minSdk 24` прошла 101 инструментационный тест публичного API и восемь проверок в минифицированном release-приложении на эмуляторе Android 7.0 (ARM64). В отдельном тестовом приложении использовался `coreLibraryDesugaring` с `desugar_jdk_libs:2.1.5`. Контрольная сборка без desugaring завершилась ошибкой при загрузке `java.time.ZoneOffset`. [Настройка desugaring](https://developer.android.com/studio/write/java8-support)
 
 ## Локальная разработка и проверка публикации
 
