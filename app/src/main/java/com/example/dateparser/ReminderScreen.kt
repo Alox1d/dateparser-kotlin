@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
 import io.github.alox1d.dateparser.sample.parseReminderDraft
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -45,33 +46,50 @@ import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
-private data class SavedReminder(val title: String, val startsAt: Instant, val endsAt: Instant?)
+internal data class SavedReminder(val title: String, val startsAt: Instant, val endsAt: Instant?)
+
+internal class ReminderSession : ViewModel() {
+    val zone = TimeZone.currentSystemDefault()
+    val zoneId = ZoneId.of(zone.id)
+    val input = mutableStateOf("Buy milk tomorrow at 7pm")
+    val title = mutableStateOf("")
+    val chosenTime = mutableStateOf<LocalDateTime?>(null)
+    val chosenEndTime = mutableStateOf<LocalDateTime?>(null)
+    val parsedInstant = mutableStateOf<Instant?>(null)
+    val parsedEndInstant = mutableStateOf<Instant?>(null)
+    val edited = mutableStateOf(false)
+    val endEdited = mutableStateOf(false)
+    val previewVisible = mutableStateOf(false)
+    val explanation = mutableStateOf("")
+    val calendarMessage = mutableStateOf("")
+    val saved = mutableStateListOf<SavedReminder>()
+}
 
 private val dayFormat = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)
 private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 private val monthFormat = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
 
 @Composable
-internal fun ReminderScreen() {
+internal fun ReminderScreen(session: ReminderSession) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val zone = remember { TimeZone.currentSystemDefault() }
-    val zoneId = remember { ZoneId.of(zone.id) }
-    var input by remember { mutableStateOf("Buy milk tomorrow at 7pm") }
-    var title by remember { mutableStateOf("") }
-    var chosenTime by remember { mutableStateOf<LocalDateTime?>(null) }
-    var chosenEndTime by remember { mutableStateOf<LocalDateTime?>(null) }
-    var parsedInstant by remember { mutableStateOf<Instant?>(null) }
-    var parsedEndInstant by remember { mutableStateOf<Instant?>(null) }
-    var edited by remember { mutableStateOf(false) }
-    var endEdited by remember { mutableStateOf(false) }
-    var previewVisible by remember { mutableStateOf(false) }
-    var explanation by remember { mutableStateOf("") }
-    var calendarMessage by remember { mutableStateOf("") }
-    val saved = remember { mutableStateListOf<SavedReminder>() }
+    val zone = session.zone
+    val zoneId = session.zoneId
+    var input by session.input
+    var title by session.title
+    var chosenTime by session.chosenTime
+    var chosenEndTime by session.chosenEndTime
+    var parsedInstant by session.parsedInstant
+    var parsedEndInstant by session.parsedEndInstant
+    var edited by session.edited
+    var endEdited by session.endEdited
+    var previewVisible by session.previewVisible
+    var explanation by session.explanation
+    var calendarMessage by session.calendarMessage
+    val saved = session.saved
 
     fun preview(text: String = input) {
         input = text
