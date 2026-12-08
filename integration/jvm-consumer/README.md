@@ -1,6 +1,6 @@
 # JVM consumer of DateParser Kotlin
 
-A small Kotlin/JVM application that uses **`io.github.alox1d:dateparser-kotlin:0.1.4` from Maven Central**. It has its own Gradle settings and uses the Kotlin JVM and application plugins. It requires **JDK 17-21**, with no Android SDK, Xcode, or local library publication. The repository supplies Gradle 8.13 through its wrapper.
+A small Kotlin/JVM application that uses **`io.github.alox1d:dateparser-kotlin:1.0.0` from Maven Central**. It has its own Gradle settings and uses the Kotlin JVM and application plugins. It requires **JDK 17-21**, with no Android SDK, Xcode, or local library publication. The repository supplies Gradle 8.13 through its wrapper.
 
 ## Run the examples
 
@@ -65,7 +65,7 @@ plugins { application }
 repositories { mavenCentral() }
 
 dependencies {
-    implementation("io.github.alox1d:dateparser-kotlin-jvm:0.1.4")
+    implementation("io.github.alox1d:dateparser-kotlin-jvm:1.0.0")
 }
 
 application { mainClass.set("ReminderExample") }
@@ -77,7 +77,7 @@ In Maven, declare the dependency under `<dependencies>` in `pom.xml`.
 <dependency>
   <groupId>io.github.alox1d</groupId>
   <artifactId>dateparser-kotlin-jvm</artifactId>
-  <version>0.1.4</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 

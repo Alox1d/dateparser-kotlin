@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-08
+
 - Define the 1.x compatibility contract and add binary API snapshots for JVM, Android and iOS.
 - Resolve English and Russian weekday ranges across month and year boundaries. Preserve the start clock for a weekday end without its own clock and reject invalid or inverted boundaries.
 - Reject abbreviated dotted years, signed or abbreviated comma-delimited years in English named dates, and invalid explicit colon clocks in ranges or next to calendar dates. Preserve separate ISO/YMD dates after English dates, validate yearless leap-day range boundaries, and recognize Unicode spaces and minus signs.
