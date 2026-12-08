@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Resolve English and Russian weekday ranges across month and year boundaries. Preserve the start clock for a weekday end without its own clock and reject invalid or inverted boundaries.
+- Reject ambiguous or malformed dates and clocks without partial matches. Preserve separate ISO/YMD dates after English dates, validate yearless leap-day range boundaries, and recognize Unicode spaces and minus signs.
+- Support four-digit duration counts. Reject fractional and ambiguous ordinal recurrences and relative periods that exceed the supported numeric range.
+- Reduce work and temporary allocations in fuzzy rule matching and reuse compiled context separators.
+- Preserve the Android demo's draft and session reminders across Activity recreation. Add an on-device regression test.
+- Expand JVM/Java examples and document Kotlin dependency compatibility, date-order limits and platform timezone data.
+
 ## 0.1.4 - 2026-11-14
 
 - Reject abbreviated slash-date years such as `13/04/26` instead of interpreting them as AD 26. Four-digit years and supported dates without a year remain available; no century is guessed.
