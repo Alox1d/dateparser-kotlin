@@ -160,6 +160,7 @@ class FeedbackRegressionTest {
             assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
         }
     }
+
     @Test fun invalidSignedRangeClocksCannotLeaveOneEndpoint() {
         for (text in listOf(
             "from −17:00 to 18:00",
@@ -170,13 +171,56 @@ class FeedbackRegressionTest {
         }
     }
 
+    @Test fun invalidClocksCannotLeaveOnlyARussianCalendarDay() {
+        for (text in listOf(
+            "Встреча завтра −19:00",
+            "Послезавтра (+08:15)",
+            "Встреча в пятницу -19:00",
+            "В среду (25:00)"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun invalidClockCannotLeaveOnlyTheDatedEndOfARange() {
+        for (text in listOf(
+            "from −17:00 to Friday at 18:00",
+            "from (25:00) until 2026-10-16 18:00",
+            "с +17:00 до 16.10.2026 в 18:00"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun invalidClockCannotLeaveOnlyTheDatedStartOfARange() {
+        for (text in listOf(
+            "from Friday at 19:00 to −03:00",
+            "from March 12 17:00 until +18:00",
+            "from next Friday to (25:00)",
+            "from tomorrow at 5pm until (−19:00)",
+            "Встреча с 13.03.2026 в 17:30 до −19:00"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
+    @Test fun aSignedOffsetInTheTitleIsNotARangeBoundary() {
+        val text = "Call from −03:00 to Berlin tomorrow at 7pm"
+        val match = parser.parse(text, reference, TimeZone.UTC).single()
+        assertEquals("Call from −03:00 to Berlin", match.remainingText)
+        assertEquals(Instant.parse("2026-10-16T19:00:00Z"), match.instant)
+        assertNull(match.endInstant)
+    }
+
     @Test fun validClocksAdjacentToNamedDatesKeepTheExplicitTime() {
         for ((text, expected) in listOf(
             "Pay March 12 19:30" to "2026-03-12T19:30:00Z",
             "Pay 12 March 7:3 pm" to "2026-03-12T19:03:00Z",
             "Pay March 12 24:30" to "2026-03-13T00:30:00Z",
             "Pay March 12 - 19:00" to "2026-03-12T19:00:00Z",
-            "Pay tomorrow (19:30)" to "2026-10-16T19:30:00Z"
+            "Pay tomorrow (19:30)" to "2026-10-16T19:30:00Z",
+            "Встреча в пятницу (19:00)" to "2026-10-16T19:00:00Z",
+            "Напомни послезавтра 08:15" to "2026-10-17T08:15:00Z"
         )) {
             assertEquals(Instant.parse(expected), parser.parse(text, reference, TimeZone.UTC).single().instant, text)
         }

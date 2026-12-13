@@ -40,22 +40,28 @@ internal object EnglishGrammar {
     // The legacy 24:30 rollover remains supported.
     private val colonClockCandidate = "[+−-]?\\d+(?::\\d*)+"
     private val clockTokenEnd = "(?![\\p{L}\\d:])"
+    private val relativeDay = "(?:\\b(?:today|tomorrow|tomorow|yesterday)|${start}(?:завтра|послезавтра))"
     private val clockAfterCue = Regex(
-        "(?:\\bat|${start}в|\\b(?:today|tomorrow|tomorow|yesterday))\\s+(?:\\(\\s*)?" +
+        "(?:\\bat|${start}в|$relativeDay)\\s+(?:\\(\\s*)?" +
             "($colonClockCandidate)$clockTokenEnd(?:\\s+([ap]\\.?m\\.?)$end)?",
-        ignoreCase
-    )
-    // Treat two explicit colon clocks as one range, even if a clock is malformed.
-    private val colonClockRange = Regex(
-        "$start(?:from|с)\\s+(?:\\(\\s*)?($colonClockCandidate)(?:\\s*\\))?\\s+" +
-            "(?:to|until|до)\\s+(?:\\(\\s*)?($colonClockCandidate)$clockTokenEnd",
         ignoreCase
     )
     private val standaloneClockShape = Regex("[0-9]{1,2}:[0-9]{2}(?::[0-9]{1,2})?")
     // Named, ISO and slash dates have been converted to the parser's dotted date form.
     private val normalizedDate = "(?:0?[1-9]|[12][0-9]|3[01])\\.(?:0[1-9]|1[0-2])(?:\\.\\d{4})?"
+    private val russianWeekday = "(?:в|во)\\s+(?:понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)"
+    private val calendarDay = "(?:$normalizedDate|(?:(?:on|next)\\s+)?(?:$weekdayNames)|$russianWeekday)"
     private val clockAfterCalendarDate = Regex(
-        "$start(?<!\\.)(?:$normalizedDate|$weekdayNames)\\s+(?:\\(\\s*)?($colonClockCandidate)$clockTokenEnd",
+        "$start(?<!\\.)$calendarDay\\s+(?:\\(\\s*)?($colonClockCandidate)$clockTokenEnd",
+        ignoreCase
+    )
+    // Capture one clock per endpoint, or an empty group for a date without a clock.
+    // Require both endpoints so a title such as "from −03:00 to Berlin" is left alone.
+    private val rangeDay = "(?:$calendarDay|$relativeDay)"
+    private val rangeClock = "(?:(?:at|в)\\s+)?(?:\\(\\s*)?($colonClockCandidate)$clockTokenEnd(?:\\s*\\))?"
+    private val rangeEndpoint = "(?:(?:$rangeDay\\s+)?$rangeClock|$rangeDay$end)"
+    private val colonClockRange = Regex(
+        "$start(?:from|с)\\s+$rangeEndpoint\\s+(?:to|until|до)\\s+$rangeEndpoint",
         ignoreCase
     )
     private val nextPeriod = Regex("\\bnext\\s+(week|month|year)s?\\b", ignoreCase)
@@ -268,7 +274,9 @@ internal object EnglishGrammar {
         // AM/PM normalization also makes mixed-format ranges comparable.
         for (range in colonClockRange.findAll(result)) {
             val (from, to) = range.destructured
-            if (!isSupportedColonClock(from) || !isSupportedColonClock(to)) return REJECTED
+            if ((from.isNotEmpty() && !isSupportedColonClock(from)) ||
+                (to.isNotEmpty() && !isSupportedColonClock(to))
+            ) return REJECTED
         }
         if (clockAfterCalendarDate.findAll(result).any { !isSupportedColonClock(it.groupValues[1]) }) return REJECTED
         result = nextPeriod.replace(result) { "in 1 ${it.groupValues[1].lowercase()}" }

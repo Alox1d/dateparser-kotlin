@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Reject signed clock times attached to dates or ranges, including clocks with a Unicode minus. Reject malformed parenthesized clocks immediately after an English relative date.
+- Reject malformed colon clocks after recognized calendar days and in ranges with a dated endpoint. Inputs such as `завтра −19:00` and `from Friday at 19:00 to −03:00` now return no matches instead of a partial reminder. Signed AM/PM times with a Unicode minus are rejected too.
 
 ## 1.0.0 - 2026-12-08
 
