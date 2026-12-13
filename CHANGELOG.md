@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject signed clock times attached to dates or ranges, including clocks with a Unicode minus. Reject malformed parenthesized clocks immediately after an English relative date.
+
 ## 1.0.0 - 2026-12-08
 
 - Define the 1.x compatibility contract and add binary API snapshots for JVM, Android and iOS.

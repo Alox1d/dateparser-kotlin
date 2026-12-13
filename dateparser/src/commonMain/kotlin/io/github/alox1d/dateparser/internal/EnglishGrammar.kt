@@ -34,28 +34,28 @@ internal object EnglishGrammar {
     private val slashDate = Regex("$start(\\d{1,6})/(\\d{1,3})(?:/(\\d{1,6}))?$end")
     private val isoDate = Regex("$start(\\d{4,})-(\\d{1,3})-(\\d{1,3})$end")
     private val numericCandidate = Regex("$start[+-]?\\d+(?:[/:-]\\d+)+$end")
-    private val amPmCandidate = Regex("$start[+-]?\\d+(?::\\d*)*\\s*[ap]\\.?m\\.?$end", ignoreCase)
+    private val amPmCandidate = Regex("$start[+−-]?\\d+(?::\\d*)*\\s*[ap]\\.?m\\.?$end", ignoreCase)
     private val amPm = Regex("$start(\\d{1,3})(?::(\\d{1,3}))?(?::(\\d{1,3}))?\\s*([ap])\\.?m\\.?$end", ignoreCase)
     // Validate complete numeric colon clocks next to recognized date/time cues.
     // The legacy 24:30 rollover remains supported.
-    private val colonClock = "\\d+(?::\\d*)+"
+    private val colonClockCandidate = "[+−-]?\\d+(?::\\d*)+"
     private val clockTokenEnd = "(?![\\p{L}\\d:])"
     private val clockAfterCue = Regex(
-        "(?:(?:\\bat|${start}в)\\s+(?:\\(\\s*)?|\\b(?:today|tomorrow|tomorow|yesterday)\\s+(?=\\d))" +
-            "([+-]?$colonClock)$clockTokenEnd(?:\\s+([ap]\\.?m\\.?)$end)?",
+        "(?:\\bat|${start}в|\\b(?:today|tomorrow|tomorow|yesterday))\\s+(?:\\(\\s*)?" +
+            "($colonClockCandidate)$clockTokenEnd(?:\\s+([ap]\\.?m\\.?)$end)?",
         ignoreCase
     )
     // Treat two explicit colon clocks as one range, even if a clock is malformed.
     private val colonClockRange = Regex(
-        "$start(?:from|с)\\s+(?:\\(\\s*)?([+-]?$colonClock)(?:\\s*\\))?\\s+" +
-            "(?:to|until|до)\\s+(?:\\(\\s*)?([+-]?$colonClock)$clockTokenEnd",
+        "$start(?:from|с)\\s+(?:\\(\\s*)?($colonClockCandidate)(?:\\s*\\))?\\s+" +
+            "(?:to|until|до)\\s+(?:\\(\\s*)?($colonClockCandidate)$clockTokenEnd",
         ignoreCase
     )
     private val standaloneClockShape = Regex("[0-9]{1,2}:[0-9]{2}(?::[0-9]{1,2})?")
     // Named, ISO and slash dates have been converted to the parser's dotted date form.
     private val normalizedDate = "(?:0?[1-9]|[12][0-9]|3[01])\\.(?:0[1-9]|1[0-2])(?:\\.\\d{4})?"
     private val clockAfterCalendarDate = Regex(
-        "$start(?<!\\.)(?:$normalizedDate|$weekdayNames)\\s+(?:\\(\\s*)?($colonClock)$clockTokenEnd",
+        "$start(?<!\\.)(?:$normalizedDate|$weekdayNames)\\s+(?:\\(\\s*)?($colonClockCandidate)$clockTokenEnd",
         ignoreCase
     )
     private val nextPeriod = Regex("\\bnext\\s+(week|month|year)s?\\b", ignoreCase)
@@ -96,8 +96,8 @@ internal object EnglishGrammar {
     )
     private val russianRangeWeekday = russianRangeWeekdays.keys.joinToString("|")
     private val russianRangeWeekdayToken = Regex("$start(?:$russianRangeWeekday)$end", ignoreCase)
-    private val russianRangeClock = "(?:в\\s+)?(?:\\(\\s*)?[+−-]?$colonClock$clockTokenEnd(?:\\s*\\))?"
-    private val russianRangeClockToken = Regex("$start[+−-]?$colonClock$clockTokenEnd")
+    private val russianRangeClock = "(?:в\\s+)?(?:\\(\\s*)?$colonClockCandidate$clockTokenEnd(?:\\s*\\))?"
+    private val russianRangeClockToken = Regex("$start$colonClockCandidate$clockTokenEnd")
     private val russianRangeEndpoint =
         "(?:(?:$russianRangeWeekday|$normalizedDate)(?:\\s+$russianRangeClock)?|$russianRangeClock)"
     private val russianWeekdayRange = Regex(
@@ -292,7 +292,7 @@ internal object EnglishGrammar {
         standaloneClockShape.matches(value) && isValidColonClock(value)
 
     private fun isValidColonClock(value: String): Boolean {
-        if (value.startsWith('+') || value.startsWith('-')) return false
+        if (value.startsWith('+') || value.startsWith('-') || value.startsWith('−')) return false
         val parts = value.split(':')
         if (parts.size !in 2..3 || parts[0].length > 3 || parts[1].length !in 1..2 ||
             (parts.size == 3 && parts[2].length !in 1..2)) return false

@@ -80,7 +80,11 @@ class FeedbackRegressionTest {
             "Pay tomorrow at (25:00)",
             "Pay tomorrow at +19:00",
             "Pay tomorrow at -19:00",
-            "Pay tomorrow at (+19:00)"
+            "Pay tomorrow at (+19:00)",
+            "Pay tomorrow at −19:00",
+            "Pay tomorrow at (−19:00)",
+            "Pay tomorrow at −7:30pm",
+            "Pay tomorrow at −7pm"
         )) {
             assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
         }
@@ -97,7 +101,8 @@ class FeedbackRegressionTest {
             "встреча завтра в 19:61",
             "встреча завтра в (25:00)",
             "встреча завтра в +19:00",
-            "ВСТРЕЧА ЗАВТРА В 25:00"
+            "ВСТРЕЧА ЗАВТРА В 25:00",
+            "Встреча завтра в −19:00"
         )) {
             assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
         }
@@ -143,16 +148,35 @@ class FeedbackRegressionTest {
             "Meet Friday 25:00",
             "Meet 2026-03-12 25:00",
             "Pay 13/04/2026 19:61",
-            "Встретиться 29.02.2024 19:61"
+            "Встретиться 29.02.2024 19:61",
+            "Pay tomorrow +19:00",
+            "Pay tomorrow (−19:00)",
+            "Pay tomorrow (25:00)",
+            "Pay March 12 −19:00",
+            "Meet Friday (+19:00)",
+            "Pay 2026-03-12 -19:00",
+            "Встретиться 29.02.2024 −19:00"
         )) {
             assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
         }
     }
+    @Test fun invalidSignedRangeClocksCannotLeaveOneEndpoint() {
+        for (text in listOf(
+            "from −17:00 to 18:00",
+            "from 17:00 until (−18:00)",
+            "с −17:00 до 18:00"
+        )) {
+            assertTrue(parser.parse(text, reference, TimeZone.UTC).isEmpty(), text)
+        }
+    }
+
     @Test fun validClocksAdjacentToNamedDatesKeepTheExplicitTime() {
         for ((text, expected) in listOf(
             "Pay March 12 19:30" to "2026-03-12T19:30:00Z",
             "Pay 12 March 7:3 pm" to "2026-03-12T19:03:00Z",
-            "Pay March 12 24:30" to "2026-03-13T00:30:00Z"
+            "Pay March 12 24:30" to "2026-03-13T00:30:00Z",
+            "Pay March 12 - 19:00" to "2026-03-12T19:00:00Z",
+            "Pay tomorrow (19:30)" to "2026-10-16T19:30:00Z"
         )) {
             assertEquals(Instant.parse(expected), parser.parse(text, reference, TimeZone.UTC).single().instant, text)
         }
