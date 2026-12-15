@@ -6,7 +6,7 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.alox1d:dateparser-kotlin:1.0.0")
+    implementation("io.github.alox1d:dateparser-kotlin:1.0.1")
     testImplementation(kotlin("test-junit"))
 }
 

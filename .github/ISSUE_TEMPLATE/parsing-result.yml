@@ -55,6 +55,6 @@ body:
     id: environment
     attributes:
       label: Library version and platform
-      placeholder: DateParser 1.0.0, Android 15 (API 35)
+      placeholder: DateParser 1.0.1, Android 15 (API 35)
     validations:
       required: true
