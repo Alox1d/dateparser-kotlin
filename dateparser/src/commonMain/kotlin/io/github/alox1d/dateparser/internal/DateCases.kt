@@ -145,7 +145,7 @@ internal class DateCases(private val reference: LocalDateTime) {
                     parsedTimes.sortBy {
                         it.indexes[0]
                     }
-                    var parsedTimesIndexes = findAllMatchingParsedTimes(
+                    val parsedTimesIndexes = findAllMatchingParsedTimes(
                         allowedTypes,
                         1,
                         index,
@@ -155,20 +155,20 @@ internal class DateCases(private val reference: LocalDateTime) {
                         val field = parsedTimes[it]
                         !(field.isFixed && field.timeType in listOf(TimeTypes.hours, TimeTypes.minutes, TimeTypes.seconds))
                     }
-                    parsedTimesIndexes.sort();
-                    if (parsedTimesIndexes.size > 0) {
-                        var i2 = parsedTimesIndexes.size;
+                    parsedTimesIndexes.sort()
+                    if (parsedTimesIndexes.isNotEmpty()) {
                         val now = reference;
                         val indexes = markIndexes(expressionSet, index, 1, true, false);
                         val context = processContexts(contextsData, indexes);
-                        val offsets = parsedTimesIndexes.map { parsedTimes[it] }
-                        fun amount(type: TimeTypes) = checkedPeriodAmount(offsets.filter { it.timeType == type }.sumOf { it.number.toLong() })
+                        val offsets = parsedTimesIndexes.map { parsedTimes[it] }.groupBy { it.timeType }
+                        fun amount(type: TimeTypes) =
+                            checkedPeriodAmount(offsets[type].orEmpty().sumOf { it.number.toLong() })
                         contextsData.relativePeriods.add(RelativePeriod(indexes.toList(), DateTimePeriod(
                             years = amount(TimeTypes.years), months = amount(TimeTypes.nMonth),
                             days = amount(TimeTypes.dates), hours = amount(TimeTypes.hours),
                             minutes = amount(TimeTypes.minutes), seconds = amount(TimeTypes.seconds)
                         )))
-                        var notFoundTimeTypes =
+                        val notFoundTimeTypes =
                             arrayListOf(
                                 TimeTypes.dates,
                                 TimeTypes.hours,
@@ -179,12 +179,18 @@ internal class DateCases(private val reference: LocalDateTime) {
                             )
                         val fixedTypes = parsedTimes.filter { it.context == context && it.isFixed }.map { it.timeType }.toSet()
                         notFoundTimeTypes.removeAll(fixedTypes)
-                        while (i2-- > 0) {
-                            var parsedTime = parsedTimes[parsedTimesIndexes[i2]];
-                            var index2 = notFoundTimeTypes.indexOf(parsedTime.timeType);
-                            if (index2 != -1) {
-
-                                notFoundTimeTypes.removeAt(index2)
+                        // Keep one target field per unit in this expression. Weeks and days, for
+                        // example, both contribute to the day count and must consume both spans.
+                        for (position in parsedTimesIndexes.asReversed()) {
+                            val parsedTime = parsedTimes[position]
+                            val parts = offsets.getValue(parsedTime.timeType)
+                            if (parsedTime !== parts.first()) {
+                                parsedTimes.removeAt(position)
+                                continue
+                            }
+                            if (parts.size > 1) {
+                                parsedTime.number = amount(parsedTime.timeType)
+                                parsedTime.indexes = parts.flatMapTo(ArrayList()) { it.indexes }
                             }
                             if (parsedTime.timeType == TimeTypes.nMonth) {
                                 parsedTimes.add(
@@ -200,11 +206,10 @@ internal class DateCases(private val reference: LocalDateTime) {
                                     )
                                 );
 
-                                parsedTimes.removeAt(parsedTimesIndexes[i2])
-
-                                notFoundTimeTypes.removeAt(notFoundTimeTypes.indexOf(TimeTypes.months))
-
+                                parsedTimes.removeAt(position)
+                                notFoundTimeTypes.remove(TimeTypes.months)
                             } else {
+                                notFoundTimeTypes.remove(parsedTime.timeType)
                                 parsedTime.number =
                                     getDateProperty(
                                         now,
