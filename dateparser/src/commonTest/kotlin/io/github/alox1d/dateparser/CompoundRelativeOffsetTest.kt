@@ -52,6 +52,29 @@ class CompoundRelativeOffsetTest {
         assertTrue(matches.all { it.instant == Instant.parse("2024-02-09T10:15:21Z") })
     }
 
+    @Test fun relativeHoursDoNotAbsorbAClockInTheNextReminder() {
+        for (text in listOf(
+            "Встреча через 1 час. В 15 часов Позвонить",
+            "Встреча через 1 час, в 15 часов Позвонить"
+        )) {
+            val matches = parse(text)
+            assertEquals(
+                listOf(
+                    "Встреча" to Instant.parse("2024-01-31T11:15:21Z"),
+                    "Позвонить" to Instant.parse("2024-01-31T15:15:21Z")
+                ),
+                matches.map { it.remainingText to it.instant },
+                text
+            )
+        }
+    }
+
+    @Test fun aPeriodSeparatesTheNextDayCountFromAWeekOffset() {
+        val expected = parse("Plan in 1 week") + parse("2 days off")
+        assertEquals(2, expected.size)
+        assertEquals(expected, parse("Plan in 1 week. 2 days off"))
+    }
+
     @Test fun overflowingSumCannotLeaveAnUnrelatedClock() {
         assertTrue(parse("in 2147483647 days and 1 day at 7pm").isEmpty())
     }

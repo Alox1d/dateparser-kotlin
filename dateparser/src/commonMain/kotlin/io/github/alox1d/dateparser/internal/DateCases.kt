@@ -145,6 +145,8 @@ internal class DateCases(private val reference: LocalDateTime) {
                     parsedTimes.sortBy {
                         it.indexes[0]
                     }
+                    // Punctuation can separate two reminders without adding a token between them.
+                    val cueContext = findCorrespondingContext(contextsData, arrayListOf(index))
                     val parsedTimesIndexes = findAllMatchingParsedTimes(
                         allowedTypes,
                         1,
@@ -153,7 +155,8 @@ internal class DateCases(private val reference: LocalDateTime) {
                         parsedTimes
                     ).filterTo(ArrayList()) {
                         val field = parsedTimes[it]
-                        !(field.isFixed && field.timeType in listOf(TimeTypes.hours, TimeTypes.minutes, TimeTypes.seconds))
+                        field.context == cueContext &&
+                            !(field.isFixed && field.timeType in listOf(TimeTypes.hours, TimeTypes.minutes, TimeTypes.seconds))
                     }
                     parsedTimesIndexes.sort()
                     if (parsedTimesIndexes.isNotEmpty()) {
