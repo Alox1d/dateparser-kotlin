@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 - 2026-12-15
 
 - Combine repeated units within a single relative expression. `in 1 week and 2 days` now returns one match, and `через 1 месяц 2 месяца` adds three months without throwing. Separate reminders still produce separate matches.
 - Reject malformed colon clocks after recognized calendar days and in ranges with a dated endpoint. Inputs such as `завтра −19:00` and `from Friday at 19:00 to −03:00` now return no matches instead of a partial reminder. Signed AM/PM times with a Unicode minus are rejected too.
+- Add regression tests for 30-minute daylight saving transitions on Lord Howe Island. Public API signatures and platform requirements are unchanged.
 
 ## 1.0.0 - 2026-12-08
 
