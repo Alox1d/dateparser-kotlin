@@ -21,8 +21,8 @@ internal object RegexExtractor {
         val separator = expression.text.lastOrNull()?.takeIf { it == ',' || it == '.' }
         return value + (separator?.toString() ?: "")
     }
-    fun extractRegexChars(string: String, errorLimit: Double): ArrayList<Expression?> {
-        val words = string.trim().split(Regex("\\s+"))
+    fun extractRegexChars(string: String, errorLimit: Double, source: MatchSource? = null): ArrayList<Expression?> {
+        val words = source?.words(string) ?: string.trim().split(Regex("\\s+"))
         val expressions = arrayListOf<Expression?>()
         var inPeriodContext = false
         for ((wordIndex, original) in words.withIndex()) {

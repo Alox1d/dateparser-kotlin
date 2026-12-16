@@ -140,9 +140,33 @@ This is a one-off date, not an ordinal recurrence rule. The recognized unsupport
 
 `ParseOptions(errorLimit = 1.0, minimumPrevalence = 50.0)` controls fuzzy matching and rule thresholds. `errorLimit` accepts 0..1; `minimumPrevalence` accepts 0..100. Blank text returns an empty list. Working state is independent per call.
 
+### Highlight a date in an editor
+
+**Available in source on `main`. Version 1.0.1 does not include this API.**
+
+At 08:15 in Buenos Aires, `Call Ana tomorrow` and `Call Ana tomorrow at 08:15am` resolve to the same local time. Only the second sets `hasExplicitTime`. Both `parseDetailed` overloads accept the same arguments as `parse`, including the optional choice of `DateOrder`. Each `DetailedDateMatch.match` holds the corresponding `DateMatch`.
+
+```kotlin
+val input = "Call Ana tomorrow at 08:15am"
+val reference = Instant.parse("2026-12-16T11:15:00Z")
+val zone = TimeZone.of("America/Argentina/Buenos_Aires")
+val preview = DateParser().parseDetailed(input, reference, zone).singleOrNull()
+if (preview != null && preview.match.endDate == null && preview.match.recurrence == null) {
+    val highlights = preview.matchedRanges.map { input.substring(it) } // [tomorrow at 08:15am]
+    val allDay = preview.hasExplicitDate && !preview.hasExplicitTime   // false
+    val title = preview.matchedRanges.asReversed()
+        .fold(input) { text, range -> text.removeRange(range) }.trim() // Call Ana
+}
+```
+
+- `matchedRanges` contains ordered, non-overlapping, inclusive UTF-16 indices within each result. Use the exact input. In `Call Ana tomorrow tomorrow`, one result points to `9..16` and the other to `18..25`.
+- Different results may overlap or cover partial expressions. The example skips ambiguous input with `singleOrNull()`. Check the resolved date too. For example, the existing rules interpret `in tomorrow` in `Log in tomorrow` as the day after tomorrow.
+- Preview first and remove only the accepted ranges, right to left, after checking the input is unchanged. Title words can separate spans. In `Turn on tomorrow` the highlight preserves `on` even though the legacy `remainingText` is `Turn`.
+- The flags count components supplied at either endpoint. Calendar offsets such as `in 2 days` supply a date, while `in 2 hours` supplies a time. A repeat interval alone sets neither flag. A bare `9am` sets only `hasExplicitTime`. The app decides whether a past clock time should roll forward.
+
 ## Compatibility in 1.x
 
-- The public Kotlin contract includes `DateParser` and both `parse` overloads, `DateMatch`, `ParseOptions`, and the three `DateOrder` entries. We preserve parameter names, types and defaults. The two data classes keep their constructor fields and order, including their generated `copy` and destructuring functions.
+- The 1.0 public Kotlin contract includes `DateParser` and both `parse` overloads, `DateMatch`, `ParseOptions`, and the three `DateOrder` entries. We preserve parameter names, types and defaults. The two original data classes keep their constructor fields and order, including their generated `copy` and destructuring functions.
 - `parse` returns a read-only list of zero or more matches. Use an explicit reference instant and timezone for reproducible parsing with the same timezone rules. The reference must be convertible to a local date and time in that zone. Each match gives the resolved instant and optional range or recurrence data for the caller to review and use.
 - Documented date and clock rules are covered by regression tests. Fixes may correct invalid or partial matches. The relative order of multiple matches, exact scores, and the formatting of the remaining text may change as rules improve.
 - The deprecated Android facade keeps its documented entry points, model and zero sentinels in 1.x. Dependency compatibility follows the tested Kotlin and kotlinx-datetime versions below. iOS delivers Kotlin/Native variants for Kotlin Multiplatform consumers.

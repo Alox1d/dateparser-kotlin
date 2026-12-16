@@ -11,7 +11,8 @@ internal class ParsedDate(
 
     var string: Any?,
     val confidence: Int, val contexts: ArrayList<Int>,
-    val relativePeriod: DateTimePeriod? = null
+    val relativePeriod: DateTimePeriod? = null,
+    val matchedRanges: List<IntRange> = emptyList()
 ) {
 
 override fun toString(): String = string.toString()
@@ -129,6 +130,12 @@ internal class ParseEngine(reference: LocalDateTime) {
             timeList: TimeList
         ) {
             if (parsedTime.isExplicitDate) timeList.hasExplicitDate = true
+            if (parsedTime.options?.inherited != true) {
+                when (parsedTime.timeType) {
+                    TimeTypes.hours, TimeTypes.minutes, TimeTypes.seconds -> timeList.suppliedTime = true
+                    TimeTypes.years, TimeTypes.months, TimeTypes.nMonth, TimeTypes.dates -> timeList.suppliedDate = true
+                }
+            }
             if (parsedTime.isFixed) when (parsedTime.timeType) {
                 TimeTypes.hours -> timeList.fixedHours = parsedTime.number
                 TimeTypes.minutes -> timeList.fixedMinutes = parsedTime.number
@@ -203,10 +210,11 @@ internal class ParseEngine(reference: LocalDateTime) {
             fun parseDate(
                 string: String,
                 errorLimit: Double = 1.0,
-                minimumPrevalence: Double = 50.0
+                minimumPrevalence: Double = 50.0,
+                source: MatchSource? = null
             ):ArrayList<ParsedDate> {
 
-                val expressions = RegexExtractor.extractRegexChars(string, errorLimit);
+                val expressions = RegexExtractor.extractRegexChars(string, errorLimit, source);
 
                 val expressionsForExtracting = ArrayList<Expression>()
                 for (expr in expressions) {
@@ -381,7 +389,8 @@ internal class ParseEngine(reference: LocalDateTime) {
                         contexts,
                         contextsData.relativePeriods.firstOrNull { period ->
                             period.indexes.all { it in targetIndexes }
-                        }?.period
+                        }?.period,
+                        source?.ranges(indexes, expressions).orEmpty()
                     ));
                 }
                 val notUsedContexts = ArrayList<Int>()
@@ -523,6 +532,10 @@ internal class ParseEngine(reference: LocalDateTime) {
             }
         }
 internal class TimeList() {
+        // hasExplicitDate is the legacy calendar validation flag. Weekdays and
+        // relative dates also supply a date, even though they allow rollover.
+        var suppliedDate: Boolean = false
+        var suppliedTime: Boolean = false
         var hasExplicitDate: Boolean = false
         var isReferenceWeekday: Boolean = false
         var fixedHours: Int? = null

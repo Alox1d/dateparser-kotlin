@@ -57,6 +57,30 @@ final class io.github.alox1d.dateparser/DateParser { // io.github.alox1d.datepar
 
     final fun parse(kotlin/String, io.github.alox1d.dateparser/DateOrder, kotlin.time/Instant = ..., kotlinx.datetime/TimeZone = ..., io.github.alox1d.dateparser/ParseOptions = ...): kotlin.collections/List<io.github.alox1d.dateparser/DateMatch> // io.github.alox1d.dateparser/DateParser.parse|parse(kotlin.String;io.github.alox1d.dateparser.DateOrder;kotlin.time.Instant;kotlinx.datetime.TimeZone;io.github.alox1d.dateparser.ParseOptions){}[0]
     final fun parse(kotlin/String, kotlin.time/Instant = ..., kotlinx.datetime/TimeZone = ..., io.github.alox1d.dateparser/ParseOptions = ...): kotlin.collections/List<io.github.alox1d.dateparser/DateMatch> // io.github.alox1d.dateparser/DateParser.parse|parse(kotlin.String;kotlin.time.Instant;kotlinx.datetime.TimeZone;io.github.alox1d.dateparser.ParseOptions){}[0]
+    final fun parseDetailed(kotlin/String, io.github.alox1d.dateparser/DateOrder, kotlin.time/Instant = ..., kotlinx.datetime/TimeZone = ..., io.github.alox1d.dateparser/ParseOptions = ...): kotlin.collections/List<io.github.alox1d.dateparser/DetailedDateMatch> // io.github.alox1d.dateparser/DateParser.parseDetailed|parseDetailed(kotlin.String;io.github.alox1d.dateparser.DateOrder;kotlin.time.Instant;kotlinx.datetime.TimeZone;io.github.alox1d.dateparser.ParseOptions){}[0]
+    final fun parseDetailed(kotlin/String, kotlin.time/Instant = ..., kotlinx.datetime/TimeZone = ..., io.github.alox1d.dateparser/ParseOptions = ...): kotlin.collections/List<io.github.alox1d.dateparser/DetailedDateMatch> // io.github.alox1d.dateparser/DateParser.parseDetailed|parseDetailed(kotlin.String;kotlin.time.Instant;kotlinx.datetime.TimeZone;io.github.alox1d.dateparser.ParseOptions){}[0]
+}
+
+final class io.github.alox1d.dateparser/DetailedDateMatch { // io.github.alox1d.dateparser/DetailedDateMatch|null[0]
+    constructor <init>(io.github.alox1d.dateparser/DateMatch, kotlin.collections/List<kotlin.ranges/IntRange>, kotlin/Boolean, kotlin/Boolean) // io.github.alox1d.dateparser/DetailedDateMatch.<init>|<init>(io.github.alox1d.dateparser.DateMatch;kotlin.collections.List<kotlin.ranges.IntRange>;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val hasExplicitDate // io.github.alox1d.dateparser/DetailedDateMatch.hasExplicitDate|{}hasExplicitDate[0]
+        final fun <get-hasExplicitDate>(): kotlin/Boolean // io.github.alox1d.dateparser/DetailedDateMatch.hasExplicitDate.<get-hasExplicitDate>|<get-hasExplicitDate>(){}[0]
+    final val hasExplicitTime // io.github.alox1d.dateparser/DetailedDateMatch.hasExplicitTime|{}hasExplicitTime[0]
+        final fun <get-hasExplicitTime>(): kotlin/Boolean // io.github.alox1d.dateparser/DetailedDateMatch.hasExplicitTime.<get-hasExplicitTime>|<get-hasExplicitTime>(){}[0]
+    final val match // io.github.alox1d.dateparser/DetailedDateMatch.match|{}match[0]
+        final fun <get-match>(): io.github.alox1d.dateparser/DateMatch // io.github.alox1d.dateparser/DetailedDateMatch.match.<get-match>|<get-match>(){}[0]
+    final val matchedRanges // io.github.alox1d.dateparser/DetailedDateMatch.matchedRanges|{}matchedRanges[0]
+        final fun <get-matchedRanges>(): kotlin.collections/List<kotlin.ranges/IntRange> // io.github.alox1d.dateparser/DetailedDateMatch.matchedRanges.<get-matchedRanges>|<get-matchedRanges>(){}[0]
+
+    final fun component1(): io.github.alox1d.dateparser/DateMatch // io.github.alox1d.dateparser/DetailedDateMatch.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlin.ranges/IntRange> // io.github.alox1d.dateparser/DetailedDateMatch.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // io.github.alox1d.dateparser/DetailedDateMatch.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // io.github.alox1d.dateparser/DetailedDateMatch.component4|component4(){}[0]
+    final fun copy(io.github.alox1d.dateparser/DateMatch = ..., kotlin.collections/List<kotlin.ranges/IntRange> = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): io.github.alox1d.dateparser/DetailedDateMatch // io.github.alox1d.dateparser/DetailedDateMatch.copy|copy(io.github.alox1d.dateparser.DateMatch;kotlin.collections.List<kotlin.ranges.IntRange>;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.alox1d.dateparser/DetailedDateMatch.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.alox1d.dateparser/DetailedDateMatch.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.github.alox1d.dateparser/DetailedDateMatch.toString|toString(){}[0]
 }
 
 final class io.github.alox1d.dateparser/ParseOptions { // io.github.alox1d.dateparser/ParseOptions|null[0]
