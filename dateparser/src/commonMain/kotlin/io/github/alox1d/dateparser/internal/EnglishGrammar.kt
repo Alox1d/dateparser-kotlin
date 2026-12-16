@@ -79,7 +79,7 @@ internal object EnglishGrammar {
     private val periodCount = "[+−-]?\\d+"
     private val compoundCount = Regex(periodCount)
     private val compound = Regex("\\b(?:in|after|every)\\s+$periodCount\\s+$unit(?:\\s+and\\s+$periodCount\\s+$unit)+\\b", ignoreCase)
-    private val conjunction = Regex("\\s+and\\s+", ignoreCase)
+    private val compoundJoin = Regex("\\s+and\\s+|\\+\\d+", ignoreCase)
 
     private val fractionalCount = "[+−-]?\\d*[.,]\\d+"
     private val russianPeriodUnit = "(?:секунд[ауые]?|минут[ауые]?|час(?:а|ов)?|день|дня|дней|" +
@@ -130,7 +130,10 @@ internal object EnglishGrammar {
             monthFirst.matchEntire(startDate)?.groups?.get(5) != null
     }
 
-    fun normalize(text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1)): String {
+    fun normalize(
+        text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1),
+        source: MatchSource? = null
+    ): String {
         // A comma-marked signed or abbreviated year cannot fall back to the reference year.
         if (invalidCommaNamedYear.containsMatchIn(text)) return REJECTED
         // A fractional amount can otherwise be split into a clock and a partial period.
@@ -211,16 +214,16 @@ internal object EnglishGrammar {
             if (compoundCount.findAll(candidate.value).any { (it.value.toIntOrNull() ?: 0) <= 0 }) return REJECTED
         }
         if (rejected) return REJECTED
-        var result = dayFirst.replace(text) { m ->
+        var result = dayFirst.rewrite(text, source?.newPass()) { m ->
             date(m.groupValues[2], month(m.groupValues[4]), m.groupValues[5], m.groupValues[3], m.groupValues[1], text, m.range.first)
         }
         // A title such as "Call May 1st Monday ..." must not turn "May 1st" into a named date.
         val ordinalRanges = firstWeekdayNextMonth.findAll(result).map { it.range }.toList()
-        result = monthFirst.replace(result) { m ->
+        result = monthFirst.rewrite(result, source?.newPass()) { m ->
             if (ordinalRanges.any { it.first <= m.range.last && m.range.first <= it.last }) m.value
             else date(m.groupValues[3], month(m.groupValues[2]), m.groupValues[5], m.groupValues[4], m.groupValues[1], result, m.range.first)
         }
-        result = firstWeekdayNextMonth.replace(result) { m ->
+        result = firstWeekdayNextMonth.rewrite(result, source?.newPass()) { m ->
             val monthStart = runCatching {
                 LocalDate(referenceDate.year, referenceDate.month.number, 1).plus(1, DateTimeUnit.MONTH)
             }.getOrNull()
@@ -235,8 +238,8 @@ internal object EnglishGrammar {
             }
         }
         if (rejected) return REJECTED
-        result = isoDate.replace(result) { m -> date(m.groupValues[3], m.groupValues[2].toInt(), m.groupValues[1]) }
-        result = slashDate.replace(result) { m ->
+        result = isoDate.rewrite(result, source?.newPass()) { m -> date(m.groupValues[3], m.groupValues[2].toInt(), m.groupValues[1]) }
+        result = slashDate.rewrite(result, source?.newPass()) { m ->
             val first = m.groupValues[1].toInt()
             val second = m.groupValues[2].toInt()
             val third = m.groupValues[3]
@@ -258,7 +261,7 @@ internal object EnglishGrammar {
                 null -> { rejected = true; REJECTED }
             }
         }
-        result = amPm.replace(result) { m ->
+        result = amPm.rewrite(result, source?.newPass()) { m ->
             val hour = m.groupValues[1].toIntOrNull()
             val minute = m.groupValues[2].ifEmpty { "0" }.toInt()
             val second = m.groupValues[3].ifEmpty { "0" }.toInt()
@@ -279,11 +282,12 @@ internal object EnglishGrammar {
             ) return REJECTED
         }
         if (clockAfterCalendarDate.findAll(result).any { !isSupportedColonClock(it.groupValues[1]) }) return REJECTED
-        result = nextPeriod.replace(result) { "in 1 ${it.groupValues[1].lowercase()}" }
-        result = weekday.replace(result) { if (it.groupValues[1].isEmpty()) "on ${it.value}" else it.value }
+        result = nextPeriod.rewrite(result, source?.newPass()) { "in 1 ${it.groupValues[1].lowercase()}" }
+        result = weekday.rewrite(result, source?.newPass()) { if (it.groupValues[1].isEmpty()) "on ${it.value}" else it.value }
         if (result.contains("до", ignoreCase = true)) {
+            val weekdays = source?.newPass()
             result = russianWeekdayRange.replace(result) { range ->
-                val normalized = russianRangeWeekdayToken.replace(range.value) { endpoint ->
+                val normalized = russianRangeWeekdayToken.rewrite(range.value, weekdays, range.range.first) { endpoint ->
                     "в " + russianRangeWeekdays.getValue(endpoint.value.lowercase())
                 }
                 if (normalized != range.value &&
@@ -293,7 +297,12 @@ internal object EnglishGrammar {
             }
         }
         if (rejected) return REJECTED
-        return compound.replace(result) { conjunction.replace(it.value, " ").replace("+", "") }
+        val joins = source?.newPass()
+        return compound.replace(result) { phrase ->
+            compoundJoin.rewrite(phrase.value, joins, phrase.range.first) {
+                if (it.value.startsWith('+')) it.value.drop(1) else " "
+            }
+        }
     }
 
     private fun isSupportedColonClock(value: String): Boolean =

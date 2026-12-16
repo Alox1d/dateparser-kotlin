@@ -28,6 +28,22 @@ public data class DateMatch(
     public val confidence: Int
 )
 
+/**
+ * A resolved [match] and the parts of the original input that supplied it.
+ *
+ * [matchedRanges] are non-empty, ordered, disjoint, inclusive UTF-16 ranges for this match.
+ * Use `text.substring(range)` on the exact input. Separate ranges can have title text between them.
+ * [hasExplicitDate] and [hasExplicitTime] describe either endpoint, before reference defaults.
+ * A relative offset counts by its units (days vs hours, for example). A recurrence interval
+ * alone supplies neither component. The flags do not change clock or date resolution.
+ */
+public data class DetailedDateMatch(
+    public val match: DateMatch,
+    public val matchedRanges: List<IntRange>,
+    public val hasExplicitDate: Boolean,
+    public val hasExplicitTime: Boolean
+)
+
 /** Offline Russian/English parser. All working state is local to a parse call. */
 public class DateParser(private val clock: Clock = Clock.System) {
     public fun parse(
@@ -35,7 +51,7 @@ public class DateParser(private val clock: Clock = Clock.System) {
         reference: Instant = clock.now(),
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
         options: ParseOptions = ParseOptions()
-    ): List<DateMatch> = parseNormalized(text, reference, timeZone, options, null)
+    ): List<DateMatch> = parseNormalized(text, reference, timeZone, options, null) { match, _ -> match }
 
     /** Choose the field order explicitly for slash dates such as 03/04/2026. */
     public fun parse(
@@ -44,22 +60,56 @@ public class DateParser(private val clock: Clock = Clock.System) {
         reference: Instant = clock.now(),
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
         options: ParseOptions = ParseOptions()
-    ): List<DateMatch> = parseNormalized(text, reference, timeZone, options, dateOrder)
+    ): List<DateMatch> = parseNormalized(text, reference, timeZone, options, dateOrder) { match, _ -> match }
 
-    private fun parseNormalized(
+    /** Like [parse], with source ranges and supplied components for highlighting an editable input. */
+    public fun parseDetailed(
+        text: String,
+        reference: Instant = clock.now(),
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        options: ParseOptions = ParseOptions()
+    ): List<DetailedDateMatch> = parseWithDetails(text, reference, timeZone, options, null)
+
+    /** Like [parseDetailed] with an explicit field order for slash dates. */
+    public fun parseDetailed(
+        text: String,
+        dateOrder: DateOrder,
+        reference: Instant = clock.now(),
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        options: ParseOptions = ParseOptions()
+    ): List<DetailedDateMatch> = parseWithDetails(text, reference, timeZone, options, dateOrder)
+
+    private fun parseWithDetails(
         text: String,
         reference: Instant,
         timeZone: TimeZone,
         options: ParseOptions,
         dateOrder: DateOrder?
-    ): List<DateMatch> {
+    ): List<DetailedDateMatch> =
+        parseNormalized(text, reference, timeZone, options, dateOrder, MatchSource(text)) { match, parsed ->
+            DetailedDateMatch(
+                match, parsed.matchedRanges,
+                parsed.target_date.suppliedDate || parsed.max_date.suppliedDate,
+                parsed.target_date.suppliedTime || parsed.max_date.suppliedTime
+            )
+        }
+
+    private fun <T> parseNormalized(
+        text: String,
+        reference: Instant,
+        timeZone: TimeZone,
+        options: ParseOptions,
+        dateOrder: DateOrder?,
+        source: MatchSource? = null,
+        result: (DateMatch, ParsedDate) -> T
+    ): List<T> {
         if (text.isBlank()) return emptyList()
         val localReference = reference.toLocalDateTime(timeZone)
         val separatedText = unicodeSpaceSeparators.replace(text, " ")
-        val normalized = EnglishGrammar.normalize(separatedText, dateOrder, localReference.date)
+        val normalized = EnglishGrammar.normalize(separatedText, dateOrder, localReference.date, source)
         if (normalized == EnglishGrammar.REJECTED) return emptyList()
         return try {
-            val fields = ParseEngine(localReference).parseDate(normalized, options.errorLimit, options.minimumPrevalence)
+            val fields = ParseEngine(localReference).parseDate(normalized, options.errorLimit, options.minimumPrevalence, source)
             fields.mapNotNull { parsed ->
                 if (!validExplicitDate(parsed.target_date, localReference)) return@mapNotNull null
                 val recurrence = parsed.period_time.takeIf { it.hasFields() }?.toPeriod()
@@ -89,10 +139,11 @@ public class DateParser(private val clock: Clock = Clock.System) {
                     if (end < instant) return@mapNotNull null
                     end
                 }
-                DateMatch(
+                val match = DateMatch(
                     start, instant, timeZone, recurrence,
                     endInstant?.toLocalDateTime(timeZone), endInstant, parsed.toString(), parsed.confidence
                 )
+                result(match, parsed)
             }
         } catch (_: DateTimeArithmeticException) {
             emptyList()
