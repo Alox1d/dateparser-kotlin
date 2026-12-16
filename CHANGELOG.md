@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add [`parseDetailed()`](https://github.com/Alox1d/dateparser-kotlin/issues/51) for editors that highlight dates or distinguish an all-day task from a supplied clock time. `DetailedDateMatch` pairs each existing `DateMatch` with inclusive ranges in the original text and explicit date and time flags. Both `parse()` overloads are unchanged.
+
 ## 1.0.1 - 2026-12-15
 
 - Combine repeated units within a single relative expression. `in 1 week and 2 days` now returns one match, and `через 1 месяц 2 месяца` adds three months without throwing. Separate reminders still produce separate matches.
