@@ -2,8 +2,6 @@ package io.github.alox1d.dateparser.internal
 
 import kotlin.math.abs
 
-internal const val tokenPunctuation = ",.;!?()"
-
 internal object RegexExtractor {
     private val periodUnits by lazy {
         val unitKinds = setOf("s", "m", "h", "d", "w", "K", "y")
@@ -11,7 +9,7 @@ internal object RegexExtractor {
             .filter { !it.is_regex && it.value == 0.0 && it.regex_char in unitKinds }
     }
     private fun matchingText(text: String): String {
-        val token = text.trim { it in tokenPunctuation }
+        val token = text.trim { it in ",.;!?()" }
         if (token.length <= 1 || !token.startsWith('−')) return token
         val digits = token.substring(1)
         // Normalize a numeric minus for parsing while keeping the original title token.

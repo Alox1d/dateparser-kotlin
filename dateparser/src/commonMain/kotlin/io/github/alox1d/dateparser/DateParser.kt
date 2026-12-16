@@ -33,6 +33,8 @@ public data class DateMatch(
  *
  * [matchedRanges] are non-empty, ordered, disjoint, inclusive UTF-16 ranges for this match.
  * Use `text.substring(range)` on the exact input. Separate ranges can have title text between them.
+ * Different matches can overlap or capture only part of an expression. Preview one result
+ * before editing and discard stale ranges when the input changes.
  * [hasExplicitDate] and [hasExplicitTime] describe either endpoint, before reference defaults.
  * A relative offset counts by its units (days vs hours, for example). A recurrence interval
  * alone supplies neither component. The flags do not change clock or date resolution.

@@ -19,8 +19,11 @@ internal class MatchSource(private val original: String) {
         return word.findAll(text.trim()).map { match ->
             val value = match.value
             val offset = start + match.range.first
-            val first = value.indexOfFirst { it !in tokenPunctuation }
-            val last = value.indexOfLast { it !in tokenPunctuation }
+            // Fuzzy matching can absorb a neighbouring symbol, e.g. "#tomorrow".
+            // Keep it in the title. A sign directly before a count belongs to that count.
+            var first = value.indexOfFirst { it.isLetterOrDigit() }
+            if (first > 0 && value[first].isDigit() && value[first - 1] in "+-−") first--
+            val last = value.indexOfLast { it.isLetterOrDigit() }
             tokens.add(if (first < 0) IntRange.EMPTY else (offset + first)..(offset + last))
             value
         }.toList()
@@ -29,14 +32,17 @@ internal class MatchSource(private val original: String) {
     fun ranges(indexes: List<Int>, expressions: List<Expression?>): List<IntRange> {
         val spans = mutableListOf<IntRange>()
         var previous: IntRange? = null
-        for (i in indexes.distinct().sorted()) {
+        val used = indexes.toSet()
+        for (i in used.sorted()) {
             val token = tokens[i]
             if (token.isEmpty()) continue
-            // The legacy engine also strips "on" in "Turn on tomorrow". Keep the
-            // ambiguous particle in the editable title, without changing remainingText.
-            if (expressions.getOrNull(i + 1)?.regex_char == "A" && i + 1 in indexes &&
-                normalized.substring(token).equals("on", ignoreCase = true)
-            ) continue
+            // markIndexes also strips particles in "Turn on tomorrow" and "Look at today".
+            // Preserve those in the editor while keeping "on Friday" and "at 9am" intact.
+            val next = expressions.getOrNull(i + 1)?.regex_char
+            if ((next == "A" || next == "t") && i + 1 in used) {
+                val cue = normalized.substring(token)
+                if (cue.equals("on", true) || (next == "A" && cue.equals("at", true))) continue
+            }
 
             var first = token.first
             var last = token.last

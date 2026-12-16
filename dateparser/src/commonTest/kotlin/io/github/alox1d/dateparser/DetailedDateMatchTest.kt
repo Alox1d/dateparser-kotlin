@@ -80,12 +80,29 @@ class DetailedDateMatchTest {
             details(text).map { text.substring(it.matchedRanges.single()) })
     }
 
-    @Test fun ambiguousTitleParticleIsKeptWhenHighlightingARelativeDay() {
+    @Test fun fuzzyWordsLeaveSurroundingPunctuationAndEmojiInTheTitle() {
+        checkPhrase("Title tomorrow: at 9am", true, true, "tomorrow", "at 9am")
+        checkPhrase("План завтра…", true, false, "завтра")
+        checkPhrase("План «послезавтра»", true, false, "послезавтра")
+        checkPhrase("Аренда послезавтра🙂", true, false, "послезавтра")
+        checkPhrase("Call #tomorrow", true, false, "tomorrow")
+        val quoted = "Call «tomorrow at 9am»"
+        assertEquals("Call «»", quoted.removeRange(details(quoted).single().matchedRanges.single()))
+        checkPhrase("Pay in +2 days", true, false, "in +2 days")
+        checkPhrase("Pay in -1 hour", false, true, "in -1 hour")
+        checkPhrase("через −2 дня", true, false, "через −2 дня")
+    }
+
+    @Test fun ambiguousParticlesStayInTheTitleButDateAndTimeCuesAreHighlighted() {
         val result = details("Turn on tomorrow").single()
         assertEquals("Turn", result.match.remainingText)
         assertEquals(listOf(8..15), result.matchedRanges)
         checkPhrase("Turn (on tomorrow)", true, false, "tomorrow")
+        checkPhrase("Look at today", true, false, "today")
+        checkPhrase("Turn on 8am", false, true, "8am")
         checkPhrase("Call on Friday", true, false, "on Friday")
+        checkPhrase("Call on 31 March", true, false, "on 31 March")
+        checkPhrase("Call after tomorrow", true, false, "after tomorrow")
     }
 
     @Test fun sourceRangesSurviveCalendarAndClockRewrites() {

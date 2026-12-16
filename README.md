@@ -160,6 +160,7 @@ if (preview != null && preview.match.endDate == null && preview.match.recurrence
 ```
 
 - `matchedRanges` contains ordered, non-overlapping, inclusive UTF-16 indices within each result. Use the exact input. In `Call Ana tomorrow tomorrow`, one result points to `9..16` and the other to `18..25`.
+- Different results may overlap or cover partial expressions. The example skips ambiguous input with `singleOrNull()`. Check the resolved date too. For example, the existing rules interpret `in tomorrow` in `Log in tomorrow` as the day after tomorrow.
 - Preview first and remove only the accepted ranges, right to left, after checking the input is unchanged. Title words can separate spans. In `Turn on tomorrow` the highlight preserves `on` even though the legacy `remainingText` is `Turn`.
 - The flags count components supplied at either endpoint. Calendar offsets such as `in 2 days` supply a date, while `in 2 hours` supplies a time. A repeat interval alone sets neither flag. A bare `9am` sets only `hasExplicitTime`. The app decides whether a past clock time should roll forward.
 
