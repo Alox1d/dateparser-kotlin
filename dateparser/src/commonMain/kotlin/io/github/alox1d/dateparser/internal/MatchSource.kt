@@ -23,7 +23,9 @@ internal class MatchSource(private val original: String) {
             // Keep it in the title. A sign directly before a count belongs to that count.
             var first = value.indexOfFirst { it.isLetterOrDigit() }
             if (first > 0 && value[first].isDigit() && value[first - 1] in "+-−") first--
-            val last = value.indexOfLast { it.isLetterOrDigit() }
+            var last = value.indexOfLast { it.isLetterOrDigit() }
+            // Deleting a word must not leave the accent on its last letter behind.
+            while (last >= 0 && last < value.lastIndex && value[last + 1].category in combiningMarks) last++
             tokens.add(if (first < 0) IntRange.EMPTY else (offset + first)..(offset + last))
             value
         }.toList()
@@ -65,6 +67,9 @@ internal class MatchSource(private val original: String) {
     }
 
     private companion object {
+        val combiningMarks = setOf(
+            CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK
+        )
         val word = Regex("\\S+")
     }
 }

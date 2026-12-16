@@ -93,6 +93,15 @@ class DetailedDateMatchTest {
         checkPhrase("через −2 дня", true, false, "через −2 дня")
     }
 
+    @Test fun trailingAccentStaysWithItsLetterWhenRemovingThePreview() {
+        val text = "План завтра\u0301!"
+        val range = details(text).single().matchedRanges.single()
+        assertEquals("завтра\u0301", text.substring(range))
+        assertEquals("План !", text.removeRange(range))
+        checkPhrase("План завтра\u0301 в 9:00", true, true, "завтра\u0301 в 9:00")
+        checkPhrase("План послезавтра⭐\uFE0F", true, false, "послезавтра")
+    }
+
     @Test fun ambiguousParticlesStayInTheTitleButDateAndTimeCuesAreHighlighted() {
         val result = details("Turn on tomorrow").single()
         assertEquals("Turn", result.match.remainingText)
