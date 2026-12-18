@@ -157,23 +157,23 @@ internal class DateCases(private val reference: LocalDateTime) {
                     }
                     // Punctuation can separate two reminders without adding a token between them.
                     val cueContext = findCorrespondingContext(contextsData, arrayListOf(index))
-                    val parsedTimesIndexes = findAllMatchingParsedTimes(
+                    val (clockIndexes, parsedTimesIndexes) = findAllMatchingParsedTimes(
                         allowedTypes,
                         1,
                         index,
                         expressionSet.expressions,
                         parsedTimes
-                    ).filterTo(ArrayList()) {
+                    ).filter { parsedTimes[it].context == cueContext }.sorted().partition {
                         val field = parsedTimes[it]
-                        field.context == cueContext &&
-                            !(field.isFixed && field.timeType in listOf(TimeTypes.hours, TimeTypes.minutes, TimeTypes.seconds))
+                        field.isFixed && field.timeType in listOf(TimeTypes.hours, TimeTypes.minutes, TimeTypes.seconds)
                     }
-                    parsedTimesIndexes.sort()
                     if (parsedTimesIndexes.isNotEmpty()) {
                         val now = reference;
                         val indexes = markIndexes(expressionSet, index, 1, true, false);
                         val context = processContexts(contextsData, indexes);
                         val offsets = parsedTimesIndexes.map { parsedTimes[it] }.groupBy { it.timeType }
+                        val clock = clockIndexes.map { parsedTimes[it] }
+                        val singleClock = TimeTypes.hours !in offsets && clock.count { it.timeType == TimeTypes.hours } == 1
                         fun amount(type: TimeTypes) =
                             checkedPeriodAmount(offsets[type].orEmpty().sumOf { it.number.toLong() })
                         contextsData.relativePeriods.add(RelativePeriod(indexes.toList(), DateTimePeriod(
@@ -204,6 +204,15 @@ internal class DateCases(private val reference: LocalDateTime) {
                             if (parts.size > 1) {
                                 parsedTime.number = amount(parsedTime.timeType)
                                 parsedTime.indexes = parts.flatMapTo(ArrayList()) { it.indexes }
+                            }
+                            // The period already carries the offset. When a single clock also
+                            // supplies that unit, keep its value and highlight both spans.
+                            val fixed = clock.singleOrNull { it.timeType == parsedTime.timeType }
+                            if (singleClock && fixed != null && parsedTime.indexes.last() < fixed.indexes.first()) {
+                                // The first index determines grouping order in ParseEngine.
+                                fixed.indexes = ArrayList(parsedTime.indexes + fixed.indexes + indexes)
+                                parsedTimes.removeAt(position)
+                                continue
                             }
                             if (parsedTime.timeType == TimeTypes.nMonth) {
                                 parsedTimes.add(

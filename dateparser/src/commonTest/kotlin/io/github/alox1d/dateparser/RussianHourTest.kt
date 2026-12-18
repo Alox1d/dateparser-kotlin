@@ -61,6 +61,40 @@ class RussianHourTest {
         assertEquals(LocalDateTime(2026, 12, 19, 9, 0), shifted.targetDate)
     }
 
+    @Test fun durationAndClockCanBothSupplyMinutesAndSeconds() {
+        val early = Instant.parse("2026-12-16T13:30:36Z")
+        val late = Instant.parse("2026-12-17T02:47:36Z") // 23:47:36 local
+        for ((ref, day) in listOf(early to 18, late to 19)) {
+            for ((phrase, second) in listOf(
+                "через 2 дня 30 минут в 9 часов 20 минут утра" to 36,
+                "через 2 дня 30 минут в 09:20" to 36,
+                "через 2 дня 30 минут 15 секунд в 09:20:05" to 5,
+                "через 2 дня 30 минут 15 секунд в 9 часов 20 минут 5 секунд утра" to 5
+            )) {
+                val text = "Оплатить $phrase"
+                val detail = parser.parseDetailed(text, ref, zone).single()
+                assertEquals(LocalDateTime(2026, 12, day, 9, 20, second), detail.match.targetDate, text)
+                assertEquals("Оплатить", detail.match.remainingText)
+                assertEquals(phrase, text.substring(detail.matchedRanges.single()))
+                assertTrue(detail.hasExplicitDate && detail.hasExplicitTime)
+            }
+        }
+    }
+
+    @Test fun durationAndClockInDifferentRemindersStaySeparate() {
+        val text = "Встреча через 30 минут. В 9 часов 20 минут утра Позвонить"
+        val matches = parser.parseDetailed(text, reference, zone)
+        assertEquals(listOf("Встреча", "Позвонить"), matches.map { it.match.remainingText })
+        assertEquals(
+            listOf(LocalDateTime(2026, 12, 16, 11, 17, 36), LocalDateTime(2026, 12, 16, 9, 20, 36)),
+            matches.map { it.match.targetDate }
+        )
+        assertEquals(
+            listOf("через 30 минут", "В 9 часов 20 минут утра"),
+            matches.map { text.substring(it.matchedRanges.single()) }
+        )
+    }
+
     @Test fun clockMinutesDoNotChangeTheRecurrenceInterval() {
         val match = parse("каждые 2 дня в 9 часов 20 минут утра")
         assertEquals(2, match.recurrence?.days)
