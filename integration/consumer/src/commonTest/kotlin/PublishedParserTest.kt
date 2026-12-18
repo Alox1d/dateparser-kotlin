@@ -90,4 +90,33 @@ class PublishedParserTest {
         assertEquals(LocalDateTime(2024, 3, 10, 3, 30), match.endDate)
         assertEquals(match.endDate, match.endInstant?.toLocalDateTime(zone))
     }
+
+    @Test fun editorRangesPreserveTitleWords() {
+        val text = "Call tomorrow Ana at 08:15am"
+        val hit = parser.parseDetailed(text, reference, TimeZone.UTC).single()
+        assertEquals(listOf(5..12, 18..27), hit.matchedRanges)
+        assertEquals(listOf("tomorrow", "at 08:15am"), hit.matchedRanges.map { text.substring(it) })
+        assertEquals("Call Ana", hit.match.remainingText)
+        assertTrue(hit.hasExplicitDate)
+        assertTrue(hit.hasExplicitTime)
+
+        val day = parser.parseDetailed("Review tomorrow", reference, TimeZone.UTC).single()
+        val timed = parser.parseDetailed("Review tomorrow at 10:15am", reference, TimeZone.UTC).single()
+        assertEquals(day.match.instant, timed.match.instant)
+        assertTrue(day.hasExplicitDate)
+        assertFalse(day.hasExplicitTime)
+        assertTrue(timed.hasExplicitTime)
+    }
+
+    @Test fun russianWholeHourIsExact() {
+        val zone = TimeZone.of("America/Argentina/Buenos_Aires")
+        val at1047 = Instant.parse("2026-12-16T13:47:36Z")
+        val task = parser.parse("Вынести мусор завтра в 9 утра", at1047, zone).single()
+        assertEquals(LocalDateTime(2026, 12, 17, 9, 0), task.targetDate)
+        assertEquals(Instant.parse("2026-12-17T12:00:00Z"), task.instant)
+        assertEquals("Вынести мусор", task.remainingText)
+
+        val day = parser.parse("завтра", at1047, zone).single()
+        assertEquals(LocalDateTime(2026, 12, 17, 10, 47, 36), day.targetDate)
+    }
 }

@@ -40,7 +40,7 @@ Add `mavenCentral()` and the dependency to your shared module:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.alox1d:dateparser-kotlin:1.0.1")
+            implementation("io.github.alox1d:dateparser-kotlin:1.1.0")
         }
     }
 }
@@ -147,7 +147,7 @@ This is a one-off date, not an ordinal recurrence rule. The recognized unsupport
 
 ### Highlight a date in an editor
 
-**`parseDetailed()` requires 1.1.0 or later.** For this example, use `io.github.alox1d:dateparser-kotlin:1.1.0` in place of the dependency above. Check [Maven Central](https://central.sonatype.com/artifact/io.github.alox1d/dateparser-kotlin) for published versions.
+Since [1.1.0](https://github.com/Alox1d/dateparser-kotlin/releases/tag/v1.1.0), `parseDetailed()` returns the original text ranges for highlighting a date or time in a task title.
 
 At 08:15 in Buenos Aires, `Call Ana tomorrow` and `Call Ana tomorrow at 08:15am` resolve to the same local time. Only the second sets `hasExplicitTime`. Both `parseDetailed` overloads accept the same arguments as `parse`, including the optional choice of `DateOrder`. Each `DetailedDateMatch.match` holds the corresponding `DateMatch`.
 
