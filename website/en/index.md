@@ -71,7 +71,7 @@ The Russian phrase `купить через 5 часов` produces the same inst
 
 ## Runnable KMP demo
 
-[Try the shared reminder demo](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/consumer/README.md) or follow the [English KMP walkthrough](https://alox1d.github.io/dateparser-kotlin/en/kmp-reminder-demo/). The example resolves **1.0.1 from Maven Central**, keeps the preview in `commonMain`, and checks JVM, Android and iOS consumers.
+[Try the shared reminder demo](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/consumer/README.md) or follow the [English KMP walkthrough](https://alox1d.github.io/dateparser-kotlin/en/kmp-reminder-demo/). The example resolves the library from Maven Central, keeps the preview in `commonMain`, and checks JVM, Android and iOS consumers.
 
 ```sh
 ./gradlew -p integration/consumer runDemo -PcentralOnly=true --console=plain
@@ -86,7 +86,7 @@ For a **JVM-only project without Android SDK**, use the independent [JVM consume
 ./gradlew -p integration/jvm-consumer run --args='--help' --console=plain
 ```
 
-It needs only JDK 17-21 and resolves 1.0.1 from Maven Central. The fixed examples cover English/Russian, both range boundaries, timezones and explicit date order. A custom no-match returns a nonzero application status; malformed options produce an actionable error.
+It needs only JDK 17-21 and resolves the library from Maven Central. The fixed examples cover English/Russian, both range boundaries, timezones and explicit date order. A custom no-match returns a nonzero application status; malformed options produce an actionable error.
 
 The [SwiftUI iOS host](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/ios-app/README.md) adds input, editable title/start/end, explicit confirmation and a session list on top of the same shared Kotlin preview. Open `integration/ios-app/DateParserDemo.xcodeproj` on an Apple Silicon Mac with full Xcode. This source example builds its own local framework from the published Kotlin dependency; it does not add a separately distributed Swift package.
 
@@ -147,7 +147,7 @@ This is a one-off date, not an ordinal recurrence rule. The recognized unsupport
 
 ### Highlight a date in an editor
 
-**Available in source on `main`. Version 1.0.1 does not include this API.**
+**`parseDetailed()` requires 1.1.0 or later.** For this example, use `io.github.alox1d:dateparser-kotlin:1.1.0` in place of the dependency above. Check [Maven Central](https://central.sonatype.com/artifact/io.github.alox1d/dateparser-kotlin) for published versions.
 
 At 08:15 in Buenos Aires, `Call Ana tomorrow` and `Call Ana tomorrow at 08:15am` resolve to the same local time. Only the second sets `hasExplicitTime`. Both `parseDetailed` overloads accept the same arguments as `parse`, including the optional choice of `DateOrder`. Each `DetailedDateMatch.match` holds the corresponding `DateMatch`.
 
@@ -222,7 +222,7 @@ Bare or invalid hours such as `tomorrow at 7`, `tomorrow 7, please` and `tomorro
 
 The parser recognizes specific English and Russian forms. Missing fields normally inherit the reference. For example, `09:17` keeps the reference seconds. AM/PM clocks fill missing minutes and seconds with zero, so `5PM` means `17:00:00` and `5:30PM` means `17:30:00`.
 
-On `main`, a Russian phrase such as `9 утра` also sets minutes and seconds to zero. At 10:47, `завтра в 9 утра` gives 09:00 tomorrow and `завтра` gives 10:47 tomorrow. Version 1.0.1 still returns 09:47 for the first phrase.
+In 1.1.0, a Russian phrase such as `9 утра` also sets minutes and seconds to zero. At 10:47, `завтра в 9 утра` gives 09:00 tomorrow and `завтра` gives 10:47 tomorrow.
 
 A bare clock is not automatically moved into the future. The hour-24 rule normalizes `24:30` to next-day `00:30`. Weekdays mean the nearest occurrence, including today. `next Friday` skips a current Friday.
 
