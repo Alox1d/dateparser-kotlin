@@ -35,7 +35,7 @@
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.alox1d:dateparser-kotlin:1.0.1")
+            implementation("io.github.alox1d:dateparser-kotlin:1.1.0")
         }
     }
 }
@@ -141,7 +141,7 @@ val eu = parser.parse("03/04/2026", DateOrder.DMY, reference, TimeZone.UTC)
 
 ### Как подсветить дату в редакторе
 
-**Для `parseDetailed()` нужна версия 1.1.0 или новее.** Для этого примера замени зависимость выше на `io.github.alox1d:dateparser-kotlin:1.1.0`. Опубликованные версии можно проверить в [Maven Central](https://central.sonatype.com/artifact/io.github.alox1d/dateparser-kotlin).
+С версии [1.1.0](https://github.com/Alox1d/dateparser-kotlin/releases/tag/v1.1.0) `parseDetailed()` возвращает границы фрагментов исходной строки, чтобы можно было подсветить дату и время в названии задачи.
 
 Если в Буэнос-Айресе сейчас 08:15, фразы `Позвонить Ане завтра` и `Позвонить Ане завтра в 08:15` дают одинаковое местное время. Только во втором случае `hasExplicitTime` равен `true`. Обе перегрузки `parseDetailed` принимают те же аргументы, что и `parse`, включая вариант с `DateOrder`. Поле `DetailedDateMatch.match` содержит соответствующий `DateMatch`.
 
