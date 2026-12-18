@@ -113,6 +113,16 @@ internal class DateCases(private val reference: LocalDateTime) {
                         hour.number = processHour(hour.number, expressionSet.expressions[index].value.toInt())
                         hour.prevalence += prevalence
                         hour.isFixed = true
+                        // In "9 часов 20 минут утра" the minutes belong to the clock.
+                        // Earlier units can still be part of a relative offset.
+                        for (position in matchingParsedTimesIndexes) {
+                            val part = parsedTimes[position]
+                            if (part.context == hour.context && part.indexes.first() > hour.indexes.first() &&
+                                (part.timeType == TimeTypes.minutes || part.timeType == TimeTypes.seconds)
+                            ) {
+                                part.isFixed = true
+                            }
+                        }
                         hour.indexes.addAll(markIndexes(expressionSet, index, 1, true, true))
                     }
                 }
@@ -1673,7 +1683,7 @@ internal class DateCases(private val reference: LocalDateTime) {
                                 indexes,
                                 context,
                                 prevalence,
-                                OptionModel(validMode = ValidModes.certified)
+                                OptionModel(isFixed = isFixed, validMode = ValidModes.certified)
 
                             )
                         );
@@ -1741,10 +1751,7 @@ internal class DateCases(private val reference: LocalDateTime) {
                                 indexes,
                                 context,
                                 prevalence,
-                                OptionModel(
-                                    validMode = ValidModes.certified
-
-                                )
+                                OptionModel(isFixed = isFixed, validMode = ValidModes.certified)
                             ))
                     }
                 }
@@ -1808,7 +1815,7 @@ internal class DateCases(private val reference: LocalDateTime) {
                                 indexes,
                                 context,
                                 prevalence,
-                                OptionModel(validMode = ValidModes.certified)
+                                OptionModel(isFixed = isFixed, validMode = ValidModes.certified)
 
                             )
                         );

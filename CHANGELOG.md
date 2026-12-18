@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Add [`parseDetailed()`](https://github.com/Alox1d/dateparser-kotlin/issues/51) for editors that highlight dates or distinguish an all-day task from a supplied clock time. `DetailedDateMatch` pairs each existing `DateMatch` with inclusive ranges in the original text and explicit date and time flags. Both `parse()` signatures are unchanged.
-- Fix [Russian whole hours](https://github.com/Alox1d/dateparser-kotlin/issues/54) such as `завтра в 9 утра`. At 10:47:36 this phrase now resolves to 09:00:00 the next day. A date alone still inherits the reference clock.
+- Fix [Russian whole hours](https://github.com/Alox1d/dateparser-kotlin/issues/54) such as `завтра в 9 утра`. At 10:47:36 this phrase now resolves to 09:00:00 the next day. A date alone still inherits the reference clock. In `каждые 2 дня в 9 часов 20 минут утра`, the 20 minutes set the clock time and the interval stays at two days.
 
 ## 1.0.1 - 2026-12-15
 

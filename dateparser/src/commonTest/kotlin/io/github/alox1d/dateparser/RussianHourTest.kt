@@ -45,6 +45,35 @@ class RussianHourTest {
         assertEquals(LocalDateTime(2026, 12, 18, 9, 0), parse("через 2 дня в 9 утра").targetDate)
     }
 
+    @Test fun dayPartKeepsClockUnitsOutOfTheRelativeOffset() {
+        val text = "через 2 дня в 9 часов 20 минут утра"
+        val onTheHour = Instant.parse("2026-12-16T13:00:00Z")
+        assertEquals(LocalDateTime(2026, 12, 18, 9, 20), parser.parse(text, onTheHour, zone).single().targetDate)
+        assertEquals(LocalDateTime(2026, 12, 18, 9, 20, 36), parse(text).targetDate)
+        assertEquals(LocalDateTime(2026, 12, 18, 9, 20, 36), parse("через 2 дня утром в 9 часов 20 минут").targetDate)
+        assertEquals(
+            LocalDateTime(2026, 12, 18, 21, 20, 15),
+            parse("через 2 дня в 9 часов 20 минут 15 секунд вечера").targetDate
+        )
+        // Minutes before the clock shift the reference across midnight.
+        val late = Instant.parse("2026-12-17T02:47:36Z")
+        val shifted = parser.parse("через 2 дня 30 минут в 9 часов утра", late, zone).single()
+        assertEquals(LocalDateTime(2026, 12, 19, 9, 0), shifted.targetDate)
+    }
+
+    @Test fun clockMinutesDoNotChangeTheRecurrenceInterval() {
+        val match = parse("каждые 2 дня в 9 часов 20 минут утра")
+        assertEquals(2, match.recurrence?.days)
+        assertEquals(0, match.recurrence?.minutes)
+        assertEquals(LocalDateTime(2026, 12, 16, 9, 20, 36), match.targetDate)
+    }
+
+    @Test fun minutesBeforeTheHourStayWithTheClockOnARelativeDate() {
+        for (clock in listOf("без 15 минут 9 утра", "в без 15 9 утра", "15 минут без 9 утра")) {
+            assertEquals(LocalDateTime(2026, 12, 18, 8, 45, 36), parse("через 2 дня $clock").targetDate, clock)
+        }
+    }
+
     @Test fun rangeRolloverUsesTheWholeHourAtEitherEndpoint() {
         val sameDay = parse("с 9 утра до 9:17")
         assertEquals(LocalDateTime(2026, 12, 16, 9, 0), sameDay.targetDate)
