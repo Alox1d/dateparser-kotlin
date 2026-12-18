@@ -122,7 +122,10 @@ public class DateParser(private val clock: Clock = Clock.System) {
                     val fields = parsed.target_date
                     if (fields.fixedHours != null || fields.fixedMinutes != null || fields.fixedSeconds != null) {
                         val clockFields = TimeList().apply {
-                            hours = fields.fixedHours; minutes = fields.fixedMinutes; seconds = fields.fixedSeconds
+                            fixedHours = fields.fixedHours
+                            hours = fixedHours
+                            minutes = fields.fixedMinutes
+                            seconds = fields.fixedSeconds
                         }
                         resolve(clockFields, local).toInstant(timeZone)
                     } else shifted
@@ -171,8 +174,11 @@ private fun resolve(fields: TimeList, reference: LocalDateTime): LocalDateTime {
     val month = fields.months as Int? ?: (reference.month.number - 1)
     val day = fields.dates as Int? ?: reference.day
     var date = LocalDate(year, 1, 1).plus(month, DateTimeUnit.MONTH).plus(day - 1, DateTimeUnit.DAY)
-    val total = (fields.hours as Int? ?: reference.hour).toLong() * 3600 +
-        (fields.minutes as Int? ?: reference.minute).toLong() * 60 + (fields.seconds as Int? ?: reference.second)
+    // A fixed hour such as "9 утра" means 09:00:00. An HH:mm clock still inherits seconds.
+    val wholeHour = fields.fixedHours != null && fields.minutes == null
+    val minutes = fields.minutes as Int? ?: if (wholeHour) 0 else reference.minute
+    val seconds = fields.seconds as Int? ?: if (wholeHour) 0 else reference.second
+    val total = (fields.hours as Int? ?: reference.hour).toLong() * 3600 + minutes.toLong() * 60 + seconds
     val extraDays = total.floorDiv(86400)
     date = date.plus(extraDays.toInt(), DateTimeUnit.DAY)
     val remainder = total.mod(86400)

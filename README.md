@@ -215,7 +215,11 @@ Use `io.github.alox1d.dateparser.DateParser` from shared code. The deprecated An
 
 Bare or invalid hours such as `tomorrow at 7`, `tomorrow 7, please` and `tomorrow at 25` return no matches. Use `7pm` or `19:00`, or ask the user to choose a time. A date-only phrase such as `tomorrow` still inherits the reference clock.
 
-This is a rule-based parser with verified English and Russian forms; arbitrary prose can require additional rules. Missing date/time fields inherit the reference, except explicit English AM/PM clocks: `5PM` means `17:00:00`, and `5:30PM` means `17:30:00`. A bare clock is not automatically moved into the future. The inherited hour-24 rule normalizes `24:30` to next-day `00:30`. Weekdays mean the nearest occurrence, including today; `next Friday` skips a current Friday.
+The parser recognizes specific English and Russian forms. Missing fields normally inherit the reference. For example, `09:17` keeps the reference seconds. AM/PM clocks fill missing minutes and seconds with zero, so `5PM` means `17:00:00` and `5:30PM` means `17:30:00`.
+
+On `main`, a Russian phrase such as `9 утра` also sets minutes and seconds to zero. At 10:47, `завтра в 9 утра` gives 09:00 tomorrow and `завтра` gives 10:47 tomorrow. Version 1.0.1 still returns 09:47 for the first phrase.
+
+A bare clock is not automatically moved into the future. The hour-24 rule normalizes `24:30` to next-day `00:30`. Weekdays mean the nearest occurrence, including today. `next Friday` skips a current Friday.
 
 Relative hours/minutes/seconds are elapsed time; relative days/months/years use calendar arithmetic in the selected timezone, including month-end clamping. `next week/month/year` means a one-unit calendar offset from the reference. Recurrence must be positive and describes an interval, rather than a complete schedule. The parser rejects explicit fractional amounts such as `in 1.5 hours` or `every 1.5 hours`. Use a whole amount such as `in 90 minutes` or `every 90 minutes`.
 
