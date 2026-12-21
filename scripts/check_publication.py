@@ -23,6 +23,12 @@ for module in modules:
     if pom.findtext("m:url", namespaces=ns) != "https://github.com/Alox1d/dateparser-kotlin": raise SystemExit("Wrong project URL")
     with zipfile.ZipFile(directory / (stem + "-javadoc.jar")) as jar:
         if not {"README.md", "README.ru.md", "THIRD_PARTY_NOTICES.md", "LICENSE"}.issubset(jar.namelist()): raise SystemExit("Bilingual documentation missing from " + module)
+        prefix = 'implementation("io.github.alox1d:dateparser-kotlin:'
+        for name in ("README.md", "README.ru.md"):
+            lines = jar.read(name).decode("utf-8").splitlines()
+            pins = [line.strip() for line in lines if line.lstrip().startswith(prefix)]
+            if pins != [f'{prefix}{args.version}")']:
+                raise SystemExit(f"Wrong installation dependency in {module}/{name}, expected {args.version}")
     metadata = json.loads((directory / (stem + ".module")).read_text())
     for variant in metadata.get("variants", []):
         for artifact in variant.get("files", []):

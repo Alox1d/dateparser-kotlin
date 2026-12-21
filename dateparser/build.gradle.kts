@@ -62,8 +62,16 @@ publishing {
 
 val documentationJar by tasks.registering(Jar::class) {
     archiveClassifier.set("javadoc")
-    from(rootProject.file("README.md"))
-    from(rootProject.file("README.ru.md"))
+    // The repository keeps the last public version until Central confirms this release.
+    val publishedVersion = project.version.toString()
+    inputs.property("publishedVersion", publishedVersion)
+    from(rootProject.files("README.md", "README.ru.md")) {
+        filteringCharset = "UTF-8"
+        val installLine = Regex("""^(\s*implementation\("io\.github\.alox1d:dateparser-kotlin:)[^"]+("\)\s*)$""")
+        filter { line: String ->
+            line.replace(installLine) { it.groupValues[1] + publishedVersion + it.groupValues[2] }
+        }
+    }
     from(rootProject.file("THIRD_PARTY_NOTICES.md"))
     from(rootProject.file("LICENSE"))
 }
