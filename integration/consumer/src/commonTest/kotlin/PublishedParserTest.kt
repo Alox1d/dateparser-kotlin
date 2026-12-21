@@ -108,6 +108,19 @@ class PublishedParserTest {
         assertTrue(timed.hasExplicitTime)
     }
 
+    @Test fun preservesLogInBeforeARelativeDay() {
+        val text = "Log in tomorrow"
+        val hit = parser.parseDetailed(text, reference, TimeZone.UTC).single()
+        assertEquals(Instant.parse("2024-02-29T10:15:00Z"), hit.match.instant)
+        assertEquals("Log in", hit.match.remainingText)
+        assertEquals("tomorrow", text.substring(hit.matchedRanges.single()))
+        assertEquals(parse(text).single(), hit.match)
+
+        val delay = parse("Call in 2 days").single()
+        assertEquals(Instant.parse("2024-03-01T10:15:00Z"), delay.instant)
+        assertEquals("Call", delay.remainingText)
+    }
+
     @Test fun russianWholeHourIsExact() {
         val zone = TimeZone.of("America/Argentina/Buenos_Aires")
         val at1047 = Instant.parse("2026-12-16T13:47:36Z")

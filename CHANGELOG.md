@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 - 2026-12-21
 
 - Keep `in` in the title of `Log in tomorrow`. Both `parse()` and `parseDetailed()` now return the next calendar day. The editor highlights only `tomorrow`. The same fix applies to `Check in today` and `Signed in yesterday`. Delays such as `in 2 days` and `after tomorrow` keep their meaning.
 

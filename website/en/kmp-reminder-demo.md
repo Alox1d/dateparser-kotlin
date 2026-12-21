@@ -1,13 +1,13 @@
 ---
 title: Parse reminder dates in Kotlin Multiplatform - an offline KMP walkthrough
-description: Build a shared reminder preview with DateParser Kotlin 1.1.0 from Maven Central. Handle US and European date order, timezones and unsupported input.
+description: Build a shared reminder preview with DateParser Kotlin 1.1.1 from Maven Central. Handle US and European date order, timezones and unsupported input.
 ---
 
 # Parse reminder dates in shared Kotlin code
 
 A reminder field is more useful when it accepts `Buy milk, tomorrow from 5PM to 8PM`. The application still needs an editable title, an actual timestamp, and a clear way to ask for clarification. For a Kotlin Multiplatform app, this conversion can live in `commonMain`, while Android and iOS own the input form and confirmation screen.
 
-This walkthrough uses **DateParser Kotlin 1.1.0**, an MIT library that recognizes supported English and Russian date expressions offline. You will build a small reminder preview, run it on JVM, and use the same shared code on Android and iOS. The standalone consumers and SwiftUI host use the published Maven Central dependency, so they also check real consumer integration.
+This walkthrough uses **DateParser Kotlin 1.1.1**, an MIT library that recognizes supported English and Russian date expressions offline. You will build a small reminder preview, run it on JVM, and use the same shared code on Android and iOS. The standalone consumers and SwiftUI host use the published Maven Central dependency, so they also check real consumer integration.
 
 ## Run the example first
 
@@ -55,7 +55,7 @@ repositories {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.alox1d:dateparser-kotlin:1.1.0")
+            implementation("io.github.alox1d:dateparser-kotlin:1.1.1")
         }
     }
 }
@@ -105,7 +105,9 @@ This is the sample application's policy: accept one non-recurring match as a **d
 
 Display the draft's date, time, timezone and title in editable fields. An empty title needs a title from the user. On `null`, retain the original input and offer a date picker or a more specific question. A rule-based parser can recognize a portion of a longer message, so even a successful result should be confirmed before saving. Its confidence score is a rule score, not a probability that the user's intent was understood.
 
-For editor highlighting, use `parseDetailed()` in 1.1.0 instead of treating `remainingText` as a source span. Its ranges refer to the exact input and may cover only part of a phrase. One match, even a suffix match, is not proof that the full temporal expression was understood. For example, in [issue #53](https://github.com/Alox1d/dateparser-kotlin/issues/53), the unsupported Spanish input `sacar basura mañana a las 09:00` matched only `09:00` with a reference of `2026-12-16T11:15:00Z` in `America/Argentina/Buenos_Aires`. Accepting that clock as a complete reminder would use the reference day instead of tomorrow. For input known to be outside the supported English and Russian languages, keep the original text and offer manual date entry rather than automatically applying a partial match.
+For editor highlighting, use the ranges returned by `parseDetailed()`. They refer to the exact input and may cover only part of a phrase. One match, even a suffix match, is not proof that the full temporal expression was understood.
+
+For example, in [issue #53](https://github.com/Alox1d/dateparser-kotlin/issues/53), the unsupported Spanish input `sacar basura mañana a las 09:00` matched only `09:00` with a reference of `2026-12-16T11:15:00Z` in `America/Argentina/Buenos_Aires`. Accepting that clock as a complete reminder would use the reference day instead of tomorrow. For input known to be outside the supported English and Russian languages, keep the original text and offer manual date entry.
 
 The [shared source](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/consumer/src/commonMain/kotlin/ReminderDraft.kt) and [JVM runner](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/consumer/src/jvmMain/kotlin/Demo.kt) are available in the repository.
 
@@ -151,7 +153,7 @@ Store the resolved instant and the timezone needed for display. In production, `
 
 ## Review the shared result in SwiftUI
 
-The repository includes an [iOS host with a checked-in Xcode project](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/ios-app/README.md). On an Apple Silicon Mac, open `integration/ios-app/DateParserDemo.xcodeproj`, choose the `DateParserDemo` scheme and an iPhone simulator, then run. Its build phase resolves DateParser Kotlin 1.1.0 from Maven Central and builds a local static framework from the shared consumer. No CocoaPods or project-generation step is needed.
+The repository includes an [iOS host with a checked-in Xcode project](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/ios-app/README.md). On an Apple Silicon Mac, open `integration/ios-app/DateParserDemo.xcodeproj`, choose the `DateParserDemo` scheme and an iPhone simulator, then run. Its build phase resolves DateParser Kotlin 1.1.1 from Maven Central and builds a local static framework from the shared consumer. No CocoaPods or project-generation step is needed.
 
 The application adapter exposes a small boundary to Swift:
 
@@ -211,4 +213,4 @@ Android host tests validate shared code on the JVM; they are not device instrume
 
 DateParser Kotlin is a small offline rule engine with tested forms. It is useful for a reminder input that has a confirmation step. It does not promise to understand arbitrary prose, identify every temporal expression, assign semantic roles to every date in an SMS, or implement a complete recurrence scheduler. Since 1.1.0, `parseDetailed()` provides original UTF-16 ranges for recognized matches; these are not a guarantee of full temporal coverage. Keep manual entry available and add representative phrases from your own users to your tests.
 
-See the [API guide](index.md), [Maven Central release](https://central.sonatype.com/artifact/io.github.alox1d/dateparser-kotlin/1.1.0), and [complete runnable example](https://github.com/Alox1d/dateparser-kotlin/tree/main/integration/consumer). If this helps your Kotlin project, feedback about real English inputs and integrations is welcome; a [GitHub star](https://github.com/Alox1d/dateparser-kotlin) also helps others discover the library.
+See the [API guide](index.md), [Maven Central release](https://central.sonatype.com/artifact/io.github.alox1d/dateparser-kotlin/1.1.1), and [complete runnable example](https://github.com/Alox1d/dateparser-kotlin/tree/main/integration/consumer). If this helps your Kotlin project, feedback about real English inputs and integrations is welcome; a [GitHub star](https://github.com/Alox1d/dateparser-kotlin) also helps others discover the library.
