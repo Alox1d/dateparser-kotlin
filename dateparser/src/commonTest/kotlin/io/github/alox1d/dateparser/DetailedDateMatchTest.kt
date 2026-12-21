@@ -114,6 +114,52 @@ class DetailedDateMatchTest {
         checkPhrase("Call after tomorrow", true, false, "after tomorrow")
     }
 
+    @Test fun inBeforeARelativeDayBelongsToTheTitle() {
+        for ((title, phrase, day) in listOf(
+            Triple("Log in", "tomorrow", 17),
+            Triple("Check IN", "today", 16),
+            Triple("Signed in", "yesterday", 15),
+            Triple("Log in", "tomorow", 17),
+            Triple("Log in", "завтра", 17),
+            Triple("Log in", "послезавтра", 18)
+        )) {
+            val text = "$title $phrase"
+            val result = details(text).single()
+            assertEquals(LocalDateTime(2026, 12, day, 8, 15), result.match.targetDate, text)
+            assertEquals(title, result.match.remainingText, text)
+            assertEquals(listOf((title.length + 1)..text.lastIndex), result.matchedRanges, text)
+            assertTrue(result.hasExplicitDate, text)
+            assertFalse(result.hasExplicitTime, text)
+        }
+        val strict = ParseOptions(errorLimit = 0.0)
+        assertTrue(parser.parseDetailed("Log in tomorow", reference, zone, strict).isEmpty())
+        val threshold = ParseOptions(minimumPrevalence = 70.0)
+        assertTrue(parser.parseDetailed("Log in tomorrow", reference, zone, threshold).isEmpty())
+    }
+
+    @Test fun checkInPreservesTheClockAndDoesNotStartAPeriod() {
+        val text = "🛬 Check in, tomorrow at 9am"
+        val result = details(text).single()
+        assertEquals(Instant.parse("2026-12-17T12:00:00Z"), result.match.instant)
+        assertEquals("🛬 Check in", result.match.remainingText)
+        assertEquals("tomorrow at 9am", text.substring(result.matchedRanges.single()))
+        assertTrue(result.hasExplicitDate && result.hasExplicitTime)
+        // A four-digit number is a duration count only in a period context.
+        val reminder = details("Log in tomorrow 1000 days").single()
+        assertEquals("Log in 1000 days", reminder.match.remainingText)
+        assertEquals(listOf(7..14), reminder.matchedRanges)
+    }
+
+    @Test fun actualDelayCuesStillConsumeTheirOwnWords() {
+        for (phrase in listOf("after tomorrow", "in 2 days", "через 2 дня")) {
+            val text = "Log in $phrase"
+            val result = details(text).single()
+            assertEquals(LocalDateTime(2026, 12, 18, 8, 15), result.match.targetDate, text)
+            assertEquals("Log in", result.match.remainingText, text)
+            assertEquals(phrase, text.substring(result.matchedRanges.single()), text)
+        }
+    }
+
     @Test fun sourceRangesSurviveCalendarAndClockRewrites() {
         for (phrase in listOf(
             "on the first Monday of next month at 5 pm", "on December 31st, 2026 at 8:15 AM",

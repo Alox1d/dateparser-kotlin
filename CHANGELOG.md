@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keep `in` in the title of `Log in tomorrow`. Both `parse()` and `parseDetailed()` now return the next calendar day. The editor highlights only `tomorrow`. The same fix applies to `Check in today` and `Signed in yesterday`. Delays such as `in 2 days` and `after tomorrow` keep their meaning.
+
 ## 1.1.0 - 2026-12-18
 
 - Add [`parseDetailed()`](https://github.com/Alox1d/dateparser-kotlin/issues/51) for editors that highlight dates or distinguish an all-day task from a supplied clock time. `DetailedDateMatch` pairs each existing `DateMatch` with inclusive ranges in the original text and explicit date and time flags. Both `parse()` signatures are unchanged.
