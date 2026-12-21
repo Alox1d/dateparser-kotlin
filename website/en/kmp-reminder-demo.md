@@ -105,6 +105,8 @@ This is the sample application's policy: accept one non-recurring match as a **d
 
 Display the draft's date, time, timezone and title in editable fields. An empty title needs a title from the user. On `null`, retain the original input and offer a date picker or a more specific question. A rule-based parser can recognize a portion of a longer message, so even a successful result should be confirmed before saving. Its confidence score is a rule score, not a probability that the user's intent was understood.
 
+For editor highlighting, use `parseDetailed()` in 1.1.0 instead of treating `remainingText` as a source span. Its ranges refer to the exact input and may cover only part of a phrase. One match, even a suffix match, is not proof that the full temporal expression was understood. For example, in [issue #53](https://github.com/Alox1d/dateparser-kotlin/issues/53), the unsupported Spanish input `sacar basura mañana a las 09:00` matched only `09:00` with a reference of `2026-12-16T11:15:00Z` in `America/Argentina/Buenos_Aires`. Accepting that clock as a complete reminder would use the reference day instead of tomorrow. For input known to be outside the supported English and Russian languages, keep the original text and offer manual date entry rather than automatically applying a partial match.
+
 The [shared source](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/consumer/src/commonMain/kotlin/ReminderDraft.kt) and [JVM runner](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/consumer/src/jvmMain/kotlin/Demo.kt) are available in the repository.
 
 ## Make US and European date order explicit
@@ -207,6 +209,6 @@ Android host tests validate shared code on the JVM; they are not device instrume
 
 ## Use a parser with a clear boundary
 
-DateParser Kotlin is a small offline rule engine with tested forms. It is useful for a reminder input that has a confirmation step. It does not promise to understand arbitrary prose, provide source character spans, assign semantic roles to every date in an SMS, or implement a complete recurrence scheduler. Keep manual entry available and add representative phrases from your own users to your tests.
+DateParser Kotlin is a small offline rule engine with tested forms. It is useful for a reminder input that has a confirmation step. It does not promise to understand arbitrary prose, identify every temporal expression, assign semantic roles to every date in an SMS, or implement a complete recurrence scheduler. Since 1.1.0, `parseDetailed()` provides original UTF-16 ranges for recognized matches; these are not a guarantee of full temporal coverage. Keep manual entry available and add representative phrases from your own users to your tests.
 
 See the [API guide](index.md), [Maven Central release](https://central.sonatype.com/artifact/io.github.alox1d/dateparser-kotlin/1.1.0), and [complete runnable example](https://github.com/Alox1d/dateparser-kotlin/tree/main/integration/consumer). If this helps your Kotlin project, feedback about real English inputs and integrations is welcome; a [GitHub star](https://github.com/Alox1d/dateparser-kotlin) also helps others discover the library.
