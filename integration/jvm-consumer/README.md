@@ -1,6 +1,6 @@
 # JVM consumer of DateParser Kotlin
 
-A small Kotlin/JVM application that uses **`io.github.alox1d:dateparser-kotlin:1.1.0` from Maven Central**. It has its own Gradle settings and uses the Kotlin JVM and application plugins. It requires **JDK 17-21**, with no Android SDK, Xcode, or local library publication. The repository supplies Gradle 8.13 through its wrapper.
+A small Kotlin/JVM application that uses **`io.github.alox1d:dateparser-kotlin:1.1.1` from Maven Central**. It has its own Gradle settings and uses the Kotlin JVM and application plugins. It requires **JDK 17-21**, with no Android SDK, Xcode, or local library publication. The repository supplies Gradle 8.13 through its wrapper.
 
 ## Run the examples
 
@@ -17,6 +17,15 @@ The examples use the fixed reference instant **`2026-07-03T10:15:00Z`** and prin
 Recurring input such as `every 2 days` is displayed as a calendar interval, with its parser output. The application does not calculate a schedule, save reminders, or send notifications. A date without a time inherits the reference clock in the selected timezone. An explicit past date remains in the past.
 
 ## Try your own text
+
+From February 28 in a leap year, `Log in tomorrow` keeps `Log in` as the title and resolves to February 29 at 10:15 UTC.
+
+```sh
+./gradlew -p integration/jvm-consumer run --console=plain \
+  '-PdemoText=Log in tomorrow' -PdemoReference=2024-02-28T10:15:00Z
+```
+
+You can also set a timezone or choose how to read a numeric date.
 
 ```sh
 ./gradlew -p integration/jvm-consumer run --console=plain \
@@ -65,7 +74,7 @@ plugins { application }
 repositories { mavenCentral() }
 
 dependencies {
-    implementation("io.github.alox1d:dateparser-kotlin-jvm:1.1.0")
+    implementation("io.github.alox1d:dateparser-kotlin-jvm:1.1.1")
 }
 
 application { mainClass.set("ReminderExample") }
@@ -77,7 +86,7 @@ In Maven, declare the dependency under `<dependencies>` in `pom.xml`.
 <dependency>
   <groupId>io.github.alox1d</groupId>
   <artifactId>dateparser-kotlin-jvm</artifactId>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
 </dependency>
 ```
 

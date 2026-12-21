@@ -27,7 +27,7 @@ kotlin {
         }
     }
     sourceSets {
-        commonMain.dependencies { implementation("io.github.alox1d:dateparser-kotlin:${providers.gradleProperty("parserVersion").getOrElse("1.1.0")}") }
+        commonMain.dependencies { implementation("io.github.alox1d:dateparser-kotlin:${providers.gradleProperty("parserVersion").getOrElse("1.1.1")}") }
         commonTest.dependencies { implementation(kotlin("test")) }
         getByName("androidHostTest").dependencies { implementation(kotlin("test-junit")) }
     }

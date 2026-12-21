@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "io.github.alox1d"
-version = providers.gradleProperty("releaseVersion").getOrElse("1.1.0")
+version = providers.gradleProperty("releaseVersion").getOrElse("1.1.1")
 
 kotlin {
     explicitApi()

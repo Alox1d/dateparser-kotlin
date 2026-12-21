@@ -35,7 +35,7 @@ Add `mavenCentral()` and the dependency to your shared module:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.alox1d:dateparser-kotlin:1.1.0")
+            implementation("io.github.alox1d:dateparser-kotlin:1.1.1")
         }
     }
 }
@@ -43,7 +43,7 @@ kotlin {
 
 The same coordinates work in a Kotlin/JVM or Android project. Gradle selects the platform artifact automatically.
 
-The examples use Kotlin **2.3.20** and kotlinx-datetime **0.8.0**. A separate JVM project built and ran with the published 1.0.0 on Kotlin 2.2.0 after adding `@file:OptIn(kotlin.time.ExperimentalTime::class)`. Kotlin 2.0.21 could not read the library's Kotlin metadata.
+The examples use Kotlin **2.3.20** and kotlinx-datetime **0.8.0**. The [1.1.1 example](https://github.com/Alox1d/dateparser-kotlin/releases/tag/v1.1.1) also ran on the JVM with Kotlin 2.4.20 and 2.2.0. For 2.2.0, add `@file:OptIn(kotlin.time.ExperimentalTime::class)` before the imports. Kotlin 2.0.21 could not read the library's Kotlin metadata.
 
 ## Usage
 
@@ -160,7 +160,7 @@ if (preview != null && preview.match.endDate == null && preview.match.recurrence
 ```
 
 - `matchedRanges` contains ordered, non-overlapping, inclusive UTF-16 indices within each result. Use the exact input. In `Call Ana tomorrow tomorrow`, one result points to `9..16` and the other to `18..25`.
-- Different results may overlap or cover partial expressions. The example skips ambiguous input with `singleOrNull()`. Check the resolved date too. Version 1.1.0 places `Log in tomorrow` one day late. The fix on `main` keeps `Log in` as the title and highlights only `tomorrow`.
+- Different results may overlap or cover partial expressions. The example skips ambiguous input with `singleOrNull()`. Check the resolved date too. In [1.1.1](https://github.com/Alox1d/dateparser-kotlin/releases/tag/v1.1.1), `Log in tomorrow` resolves to the next calendar day. The title stays `Log in` and only `tomorrow` is highlighted.
 - Preview first and remove only the accepted ranges, right to left, after checking the input is unchanged. Title words can separate spans. In `Turn on tomorrow` the highlight preserves `on` even though the legacy `remainingText` is `Turn`.
 - The flags count components supplied at either endpoint. Calendar offsets such as `in 2 days` supply a date, while `in 2 hours` supplies a time. A repeat interval alone sets neither flag. A bare `9am` sets only `hasExplicitTime`. The app decides whether a past clock time should roll forward.
 
