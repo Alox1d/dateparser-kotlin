@@ -3,6 +3,9 @@ package io.github.alox1d.dateparser.internal
 import kotlin.math.abs
 
 internal object RegexExtractor {
+    private val relativeDays by lazy {
+        Loader.LoadExpressions().flatMap { it.expressions }.filter { !it.is_regex && it.regex_char == "A" }
+    }
     private val periodUnits by lazy {
         val unitKinds = setOf("s", "m", "h", "d", "w", "K", "y")
         Loader.LoadExpressions().flatMap { it.expressions }
@@ -48,6 +51,12 @@ internal object RegexExtractor {
                     if (matches) { found = rule.copy(text = original); break }
                 }
                 if (found != null) break
+            }
+            // "in" and "after" share the offset cue C. In "Log in tomorrow" the particle
+            // belongs to the title and must not shift the day or start a duration count.
+            if (word == "in" && wordIndex < words.lastIndex) {
+                val next = matchingText(words[wordIndex + 1]).lowercase()
+                if (relativeDays.any { matchesLiteral(it, next, errorLimit) }) found = null
             }
             expressions.add(found ?: Expression(original, ".", 0.0, 0.0, 0.0))
             if (found?.regex_char in setOf("C", "E")) inPeriodContext = true
