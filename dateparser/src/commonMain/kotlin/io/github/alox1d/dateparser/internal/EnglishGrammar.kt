@@ -22,12 +22,27 @@ internal object EnglishGrammar {
     private val end = "(?![\\p{L}\\d])"
     private val weekdayNames = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
     private val namedPrefix = "(?:(?:on\\s+)?($weekdayNames)\\s*,?\\s*)?"
+    // A rewritten "2nd of March" becomes "2.03". In "Call May 2.03" May is part of the title.
+    private val normalizedDate = "(?:0?[1-9]|[12][0-9]|3[01])\\.(?:0[1-9]|1[0-2])(?:\\.\\d{4})?"
+    private const val ordinalSuffix = "st|nd|rd|th"
+    private const val ordinalArticle = "(?:the\\s+(?=\\d+(?:$ordinalSuffix)\\s+of\\s))?"
+    private const val dayBeforeMonth = "([+−-]?\\d+)(?:($ordinalSuffix)(?:\\s+(of)(?=\\s))?)?\\s*"
     // Keep the year prefix of a separate ISO or YMD slash date.
-    private val monthFirst = Regex("$start$namedPrefix($months)\\.?\\s*([+-]?\\d+)(st|nd|rd|th)?(?:\\s*,?\\s*(\\d{4,})(?![-/]\\d))?$end", ignoreCase)
-    private val dayFirst = Regex("$start$namedPrefix([+-]?\\d+)(st|nd|rd|th)?\\s*($months)\\.?(?:\\s*,?\\s*(\\d{4,})(?![-/]\\d))?$end", ignoreCase)
+    private const val namedYear = "(?:\\s*,?\\s*(\\d{4,})(?![-/]\\d))?"
+    private val monthFirst = Regex(
+        "$start$namedPrefix($months)\\.?\\s*(?!$normalizedDate$end)([+-]?\\d+)($ordinalSuffix)?$namedYear$end",
+        ignoreCase
+    )
+    private val dayFirst = Regex(
+        "$start$namedPrefix$ordinalArticle$dayBeforeMonth($months)\\.?$namedYear$end", ignoreCase
+    )
+    // A year-like token before "at" or the end must not turn into a date in the reference year.
+    private val incompleteOrdinalYear = Regex(
+        "\\s+(?:[+−-]\\d+|\\d{1,3})(?=\\s+at\\b|\\s*[.!?]?\\s*$)", ignoreCase
+    )
     private val invalidCommaNamedYear = Regex(
-        "$start(?:(?:$months)\\.?\\s*[+-]?\\d+(?:st|nd|rd|th)?|" +
-            "[+-]?\\d+(?:st|nd|rd|th)?\\s*(?:$months)\\.?)\\s*,\\s*(?:[+−-]\\d+|\\d{1,3})" +
+        "$start(?:(?:$months)\\.?\\s*[+-]?\\d+(?:$ordinalSuffix)?|" +
+            "$dayBeforeMonth(?:$months)\\.?)\\s*,\\s*(?:[+−-]\\d+|\\d{1,3})" +
             "(?!\\s*(?:[/:-]|\\.\\d|[ap]\\.?m\\.?$end))$end",
         ignoreCase
     )
@@ -47,8 +62,6 @@ internal object EnglishGrammar {
         ignoreCase
     )
     private val standaloneClockShape = Regex("[0-9]{1,2}:[0-9]{2}(?::[0-9]{1,2})?")
-    // Named, ISO and slash dates have been converted to the parser's dotted date form.
-    private val normalizedDate = "(?:0?[1-9]|[12][0-9]|3[01])\\.(?:0[1-9]|1[0-2])(?:\\.\\d{4})?"
     private val russianWeekday = "(?:в|во)\\s+(?:понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)"
     private val calendarDay = "(?:$normalizedDate|(?:(?:on|next)\\s+)?(?:$weekdayNames)|$russianWeekday)"
     private val clockAfterCalendarDate = Regex(
@@ -126,8 +139,8 @@ internal object EnglishGrammar {
         val startDate = rangeStartClock.replace(beforeDivider.substring(opening.range.last + 1), "").trim()
         return dottedDate.matches(startDate) || isoDate.matches(startDate) ||
             slashDate.matchEntire(startDate)?.groups?.get(3) != null ||
-            dayFirst.matchEntire(startDate)?.groups?.get(5) != null ||
-            monthFirst.matchEntire(startDate)?.groups?.get(5) != null
+            dayFirst.matchEntire(startDate)?.groups?.lastOrNull() != null ||
+            monthFirst.matchEntire(startDate)?.groups?.lastOrNull() != null
     }
 
     fun normalize(
@@ -215,13 +228,22 @@ internal object EnglishGrammar {
         }
         if (rejected) return REJECTED
         var result = dayFirst.rewrite(text, source?.newPass()) { m ->
-            date(m.groupValues[2], month(m.groupValues[4]), m.groupValues[5], m.groupValues[3], m.groupValues[1], text, m.range.first)
+            val (weekday, day, suffix, of, name, year) = m.destructured
+            if (year.length > 4 || (of.isNotEmpty() && year.isEmpty() &&
+                    incompleteOrdinalYear.matchesAt(text, m.range.last + 1))) {
+                rejected = true
+                REJECTED
+            } else date(day, month(name), year, suffix, weekday, text, m.range.first)
         }
         // A title such as "Call May 1st Monday ..." must not turn "May 1st" into a named date.
         val ordinalRanges = firstWeekdayNextMonth.findAll(result).map { it.range }.toList()
         result = monthFirst.rewrite(result, source?.newPass()) { m ->
+            val (weekday, name, day, suffix, year) = m.destructured
             if (ordinalRanges.any { it.first <= m.range.last && m.range.first <= it.last }) m.value
-            else date(m.groupValues[3], month(m.groupValues[2]), m.groupValues[5], m.groupValues[4], m.groupValues[1], result, m.range.first)
+            else if (year.length > 4) {
+                rejected = true
+                REJECTED
+            } else date(day, month(name), year, suffix, weekday, result, m.range.first)
         }
         result = firstWeekdayNextMonth.rewrite(result, source?.newPass()) { m ->
             val monthStart = runCatching {

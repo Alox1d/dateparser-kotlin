@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Recognize English dates such as `2nd of March` and `the 21st of Jan`. In `Call May on the 2nd of March 2027 at 5pm`, the title is `Call May` and the reminder is on March 2 at 17:00. With no year, the parser uses the local reference year, even when the date has passed.
+- Keep a name such as `May` in the title when a day-first date follows it, including `Call May 2nd March 2027`. Reject invalid ordinals and impossible dates such as `31st of April at 5pm` without creating a reminder from the clock alone.
+
 ## 1.1.1 - 2026-12-21
 
 - Keep `in` in the title of `Log in tomorrow`. Both `parse()` and `parseDetailed()` now return the next calendar day. The editor highlights only `tomorrow`. The same fix applies to `Check in today` and `Signed in yesterday`. Delays such as `in 2 days` and `after tomorrow` keep their meaning.
