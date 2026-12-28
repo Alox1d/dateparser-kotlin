@@ -100,15 +100,20 @@ private fun showResult(input: Input, out: Appendable): Boolean {
     val parser = DateParser()
     // Always pass the reference and timezone explicitly, including when no date order is chosen.
     val matches = input.dateOrder?.let { order ->
-        parser.parse(input.text, order, input.reference, input.timeZone)
-    } ?: parser.parse(input.text, input.reference, input.timeZone)
+        parser.parseDetailed(input.text, order, input.reference, input.timeZone)
+    } ?: parser.parseDetailed(input.text, input.reference, input.timeZone)
     if (matches.isEmpty()) {
         out.appendLine("NO MATCH: no supported, unambiguous date/time was recognized.")
         return false
     }
 
-    for ((index, match) in matches.withIndex()) {
+    for ((index, detail) in matches.withIndex()) {
+        val match = detail.match
         out.appendLine("MATCH ${index + 1}/${matches.size}")
+        out.appendLine("hasExplicitDate=${detail.hasExplicitDate}, hasExplicitTime=${detail.hasExplicitTime}")
+        for (range in detail.matchedRanges) {
+            out.appendLine("UTF-16 [$range] ${input.text.substring(range)}")
+        }
         out.appendLine("Remaining text: ${match.remainingText.ifBlank { "(empty)" }}")
         out.appendLine("Start (local): ${match.targetDate}")
         out.appendLine("Start (UTC): ${match.instant}")
@@ -168,6 +173,7 @@ private val HELP = """
       --help               Print this help; use on its own.
 
     Quote text containing spaces. Dates without a time inherit the reference clock.
+    Each match shows which fields were supplied and the inclusive UTF-16 ranges in your input.
     Recurrence is calendar metadata; your application supplies any scheduling policy.
     Exit codes: 0 = parsed input or expected example results; 1 = no match; 2 = invalid arguments.
     $FOOTER

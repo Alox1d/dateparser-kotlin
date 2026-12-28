@@ -24,6 +24,7 @@ class DemoTest {
 
             assertEquals(0, result.exitCode, result.stderr)
             assertTrue("Start (UTC): 2024-02-28T15:15:00Z" in result.stdout, text)
+            assertTrue("hasExplicitDate=false, hasExplicitTime=true" in result.stdout, text)
         }
     }
 
@@ -63,12 +64,50 @@ class DemoTest {
         assertFalse("End (UTC):" in result.stdout)
     }
 
+    @Test fun distinguishesAnInheritedClockFromAnExplicitReminderAtTheSameInstant() {
+        val options = arrayOf("--reference", "2027-01-01T01:00:00Z", "--time-zone", "America/Los_Angeles")
+        val date = run("--text", "Pay rent tomorrow", *options)
+        val reminder = run("--text", "Pay rent tomorrow 5pm", *options)
+
+        for (result in listOf(date, reminder)) {
+            assertEquals(0, result.exitCode, result.stderr)
+            assertTrue("Start (local): 2027-01-01T17:00" in result.stdout)
+            assertTrue("Start (UTC): 2027-01-02T01:00:00Z" in result.stdout)
+        }
+        assertTrue("hasExplicitDate=true, hasExplicitTime=false" in date.stdout)
+        assertTrue("hasExplicitDate=true, hasExplicitTime=true" in reminder.stdout)
+        assertTrue("UTF-16 [9..16] tomorrow" in date.stdout.lines())
+        assertTrue("UTF-16 [9..20] tomorrow 5pm" in reminder.stdout.lines())
+    }
+
+    @Test fun printsOriginalSpansWithoutSwallowingTheNameBetweenThem() {
+        val result = run("--text", "📅 Call TOMORROW Ana at 08:15am")
+
+        assertEquals(0, result.exitCode, result.stderr)
+        assertEquals(
+            listOf("UTF-16 [8..15] TOMORROW", "UTF-16 [21..30] at 08:15am"),
+            result.stdout.lines().filter { it.startsWith("UTF-16 ") }
+        )
+    }
+
+    @Test fun keepsTheRangeOfEachOccurrenceWithItsOwnMatch() {
+        val result = run("--text", "Call Ana tomorrow tomorrow")
+
+        assertEquals(0, result.exitCode, result.stderr)
+        val blocks = result.stdout.split("MATCH ").drop(1)
+        assertEquals(2, blocks.size)
+        val ranges = blocks.map { block -> block.lines().filter { it.startsWith("UTF-16 ") } }
+        assertEquals(listOf(1, 1), ranges.map { it.size })
+        assertEquals(setOf("UTF-16 [9..16] tomorrow", "UTF-16 [18..25] tomorrow"), ranges.flatten().toSet())
+    }
+
     @Test fun appliesTheExplicitNumericDateOrderWithoutMovingPastDatesForward() {
         for ((order, expected) in listOf("MDY" to "2026-03-04", "DMY" to "2026-04-03")) {
             val result = run("--text", "03/04/2026", "--date-order", order)
 
             assertEquals(0, result.exitCode, result.stderr)
             assertTrue("Start (UTC): ${expected}T10:15:00Z" in result.stdout, order)
+            assertTrue("UTF-16 [0..9] 03/04/2026" in result.stdout.lines(), order)
         }
         val yearFirst = run("--text", "2026/03/04", "--date-order", "YMD")
         assertEquals(0, yearFirst.exitCode, yearFirst.stderr)
@@ -83,6 +122,7 @@ class DemoTest {
             assertTrue("NO MATCH" in result.stdout, text)
             assertTrue("--date-order" in result.stderr, text)
             assertFalse("Start (UTC):" in result.stdout, text)
+            assertFalse("UTF-16 [" in result.stdout, text)
         }
         assertEquals(1, run("--text", "03/04/2026", "--date-order", "NONE").exitCode)
     }
@@ -92,6 +132,7 @@ class DemoTest {
 
         assertEquals(0, result.exitCode, result.stderr)
         assertTrue("Recurrence: P1M2D" in result.stdout)
+        assertTrue("hasExplicitDate=false, hasExplicitTime=false" in result.stdout)
         assertTrue("metadata only" in result.stdout)
         assertTrue("No reminder is saved or scheduled." in result.stdout)
     }
