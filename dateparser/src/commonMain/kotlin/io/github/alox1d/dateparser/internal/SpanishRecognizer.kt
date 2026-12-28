@@ -12,7 +12,7 @@ internal object SpanishRecognizer {
         RegexOption.IGNORE_CASE
     )
     private val elapsed = Regex("${boundary}en${space}24${space}horas$", RegexOption.IGNORE_CASE)
-    private val ambiguousPrefix = Regex("$boundary(?:la|de)$", RegexOption.IGNORE_CASE)
+    private val ambiguousPrefix = Regex("$boundary(?:la|de|esta|cada)$", RegexOption.IGNORE_CASE)
 
     fun recognize(text: String): ParsedDate? {
         val input = text.trimEnd()

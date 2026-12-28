@@ -41,9 +41,20 @@ class SpanishRecognizerTest {
         assertEquals(LocalDateTime(2024, 3, 10, 13, 0), hours.match.targetDate)
     }
 
+    @Test fun morningPrefixesMustBeWholeWords() {
+        for (title in listOf("Preparar la fiesta", "Revisar la factura duplicada")) {
+            val text = "$title mañana a las 09:00"
+            val result = parser.parseSpanishDetailed(text, reference, zone).single()
+            assertEquals(title, result.match.remainingText)
+            assertEquals("mañana a las 09:00", text.substring(result.matchedRanges.single()))
+            assertEquals(Instant.parse("2026-12-17T12:00:00Z"), result.match.instant)
+        }
+    }
+
     @Test fun ambiguousOrIncompletePhrasesNeverYieldAPartialMatch() {
         for (text in listOf(
             "por la mañana", "Leer el informe de mañana", "por la mañana a las 09:00",
+            "Llamar esta mañana a las 09:00", "Pasear cada mañana",
             "mañanas", "09:00", "mañana a las", "mañana a las 24:00",
             "mañana a las 09:60", "mañana a las 9:5", "pasado mañana a las 09:00:30"
         )) assertTrue(parser.parseSpanishDetailed(text, reference, zone).isEmpty(), text)
