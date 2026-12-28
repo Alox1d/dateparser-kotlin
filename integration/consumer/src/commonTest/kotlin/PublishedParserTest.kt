@@ -21,6 +21,18 @@ class PublishedParserTest {
             assertEquals("Meet", match.remainingText)
         }
     }
+
+    @Test fun anOrdinalDateKeepsTheNameAndHighlightsTheOriginalPhrase() {
+        val text = "Call May on the 2nd of March 2027 at 5pm"
+        val result = parser.parseDetailed(text, reference, TimeZone.UTC).single()
+        assertEquals(Instant.parse("2027-03-02T17:00:00Z"), result.match.instant)
+        assertEquals("Call May", result.match.remainingText)
+        assertEquals("on the 2nd of March 2027 at 5pm", text.substring(result.matchedRanges.single()))
+        assertTrue(result.hasExplicitDate && result.hasExplicitTime)
+        assertEquals(parse(text).single(), result.match)
+        assertTrue(parse("Call 31st of April at 5pm").isEmpty())
+    }
+
     @Test fun firstWeekdayOfNextMonthFromPublishedArtifacts() {
         val timed = parse("Pay rent on the first Monday of next month at 5PM").single()
         assertEquals(LocalDateTime(2024, 3, 4, 17, 0), timed.targetDate)

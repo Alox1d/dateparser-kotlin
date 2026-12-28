@@ -40,7 +40,7 @@ description: Парсер дат и времени из текста для Kotl
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.alox1d:dateparser-kotlin:1.1.1")
+            implementation("io.github.alox1d:dateparser-kotlin:1.2.0")
         }
     }
 }
@@ -48,7 +48,7 @@ kotlin {
 
 Те же координаты подходят для Kotlin/JVM и Android. Gradle автоматически выбирает артефакт нужной платформы.
 
-В примерах используются Kotlin **2.3.20** и kotlinx-datetime **0.8.0**. [Пример из релиза 1.1.1](https://github.com/Alox1d/dateparser-kotlin/releases/tag/v1.1.1) также прошёл проверку на JVM с Kotlin 2.4.20 и 2.2.0. Для 2.2.0 добавь `@file:OptIn(kotlin.time.ExperimentalTime::class)` перед импортами. Компилятор Kotlin 2.0.21 не смог прочитать метаданные библиотеки.
+В примерах используются Kotlin **2.3.20** и kotlinx-datetime **0.8.0**. [Пример из релиза 1.2.0](https://github.com/Alox1d/dateparser-kotlin/releases/tag/v1.2.0) также прошёл проверку на JVM с Kotlin 2.4.20 и 2.2.0. Для 2.2.0 добавь `@file:OptIn(kotlin.time.ExperimentalTime::class)` перед импортами. Компилятор Kotlin 2.0.21 не смог прочитать метаданные библиотеки.
 
 ## Использование
 
@@ -97,6 +97,7 @@ val instant = matches.single().instant // 2024-02-28T15:15:00Z
 | Вход | Результат |
 | --- | --- |
 | `December 31, 2026 at 5PM` / `31st Dec 2026 at 5 pm` | 2026-12-31 17:00:00 |
+| `Call May on the 2nd of March 2027 at 5pm` | 2027-03-02 17:00:00, заголовок `Call May` |
 | `2026-12-31` | 2026-12-31 10:15:00 |
 | `13/04/2026` / `04/13/2026` | 2026-04-13 10:15:00 |
 | `today` / `yesterday` | 2024-02-28 / 2024-02-27, часы из времени отсчёта |
@@ -105,6 +106,8 @@ val instant = matches.single().instant // 2024-02-28T15:15:00Z
 | `in 1 month and 2 days` | 2024-03-30 10:15:00 |
 | `every 1 month and 2 days` | Календарный интервал: 1 месяц и 2 дня |
 | `tomorrow from 5PM to 8PM` | 2024-02-29 17:00:00 - 20:00:00 |
+
+Парсер понимает и `2nd of March`, и `the 2nd of March`. Если год не указан, он берёт год исходного момента в выбранном часовом поясе, даже когда дата уже прошла. В `Call May 2nd March 2027` дата начинается с `2nd`, поэтому имя `May` остаётся в заголовке. Для `2th of March` и `31st of April at 5pm` парсер вернёт пустой список. Время можно задать как `5pm` или `17:00`.
 
 Для неоднозначной числовой даты явно выбери порядок полей:
 
@@ -129,7 +132,7 @@ val eu = parser.parse("03/04/2026", DateOrder.DMY, reference, TimeZone.UTC)
 
 Расчёт начинается с первого числа следующего календарного месяца в заданном часовом поясе. При reference `2024-02-28T10:15:00Z` и UTC фраза `Pay rent on the first Monday of next month` даёт `2024-03-04T10:15:00Z` и оставляет название `Pay rent`. Явное `at 5PM` задаёт `17:00:00`; без времени сохраняются часы reference.
 
-Это разовая дата, не правило повторения. Распознанные неподдерживаемые формы (`second` - `fifth`, `last` и числовые порядковые формы, кроме `1st`) и `every/each first ... of next month` отклоняются, чтобы не выдавать частично распознанные день недели или месяц. Другие английские порядковые формулировки пока не поддерживаются. Грамматика расширяется отдельными документированными правилами и регрессионными тестами; произвольный контекст не угадывается.
+Это правило выбирает одну дату. Для дня недели можно указать только `first` или `1st`. Фразы `the second Monday of next month`, `the last Friday of next month` и `every first Monday of next month` дают пустой результат. В `2nd of March` число обозначает день месяца, поэтому парсер распознаёт такую дату.
 
 ## Результат и параметры
 
