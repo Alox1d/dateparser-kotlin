@@ -1,6 +1,6 @@
 # JVM consumer of DateParser Kotlin
 
-A small Kotlin/JVM application that uses **`io.github.alox1d:dateparser-kotlin:1.1.1` from Maven Central**. It has its own Gradle settings and uses the Kotlin JVM and application plugins. It requires **JDK 17-21**, with no Android SDK, Xcode, or local library publication. The repository supplies Gradle 8.13 through its wrapper.
+A small Kotlin/JVM application that uses **`io.github.alox1d:dateparser-kotlin:1.2.0` from Maven Central**. It has its own Gradle settings and uses the Kotlin JVM and application plugins. It requires **JDK 17-21**, with no Android SDK, Xcode, or local library publication. The repository supplies Gradle 8.13 through its wrapper.
 
 ## Run the examples
 
@@ -40,6 +40,14 @@ Both give a local deadline of **January 1, 2027**. The second explicitly request
 The demo calls `parseDetailed()` and prints each matching range separately. In `📅 Call TOMORROW Ana at 08:15am`, the ranges cover `TOMORROW` and `at 08:15am`. An editor can highlight both while leaving `Ana` untouched. Reparse after edits so the offsets refer to the current text.
 
 ## Try your own text
+
+In `Call May on the 2nd of March 2027 at 5pm`, May is a name. The demo keeps `Call May` as the title and prints `UTF-16 [9..39] on the 2nd of March 2027 at 5pm`.
+
+```sh
+./gradlew -p integration/jvm-consumer run --console=plain \
+  '-PdemoText=Call May on the 2nd of March 2027 at 5pm' \
+  -PdemoReference=2026-11-27T14:00:00Z -PdemoTimeZone=UTC
+```
 
 From February 28 in a leap year, `Log in tomorrow` keeps `Log in` as the title and resolves to February 29 at 10:15 UTC.
 
@@ -97,7 +105,7 @@ plugins { application }
 repositories { mavenCentral() }
 
 dependencies {
-    implementation("io.github.alox1d:dateparser-kotlin-jvm:1.1.1")
+    implementation("io.github.alox1d:dateparser-kotlin-jvm:1.2.0")
 }
 
 application { mainClass.set("ReminderExample") }
@@ -109,7 +117,7 @@ In Maven, declare the dependency under `<dependencies>` in `pom.xml`.
 <dependency>
   <groupId>io.github.alox1d</groupId>
   <artifactId>dateparser-kotlin-jvm</artifactId>
-  <version>1.1.1</version>
+  <version>1.2.0</version>
 </dependency>
 ```
 

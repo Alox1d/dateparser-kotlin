@@ -40,7 +40,7 @@ Add `mavenCentral()` and the dependency to your shared module:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.alox1d:dateparser-kotlin:1.1.1")
+            implementation("io.github.alox1d:dateparser-kotlin:1.2.0")
         }
     }
 }
@@ -48,7 +48,7 @@ kotlin {
 
 The same coordinates work in a Kotlin/JVM or Android project. Gradle selects the platform artifact automatically.
 
-The examples use Kotlin **2.3.20** and kotlinx-datetime **0.8.0**. The [1.1.1 example](https://github.com/Alox1d/dateparser-kotlin/releases/tag/v1.1.1) also ran on the JVM with Kotlin 2.4.20 and 2.2.0. For 2.2.0, add `@file:OptIn(kotlin.time.ExperimentalTime::class)` before the imports. Kotlin 2.0.21 could not read the library's Kotlin metadata.
+The examples use Kotlin **2.3.20** and kotlinx-datetime **0.8.0**. The [1.2.0 example](https://github.com/Alox1d/dateparser-kotlin/releases/tag/v1.2.0) also ran on the JVM with Kotlin 2.4.20 and 2.2.0. For 2.2.0, add `@file:OptIn(kotlin.time.ExperimentalTime::class)` before the imports. Kotlin 2.0.21 could not read the library's Kotlin metadata.
 
 ## Usage
 
@@ -97,6 +97,7 @@ Named dates work in either order, with full or abbreviated months and optional o
 | Input | Result |
 | --- | --- |
 | `December 31, 2026 at 5PM` / `31st Dec 2026 at 5 pm` | 2026-12-31 17:00:00 |
+| `Call May on the 2nd of March 2027 at 5pm` | 2027-03-02 17:00:00, title `Call May` |
 | `2026-12-31` | 2026-12-31 10:15:00 |
 | `13/04/2026` / `04/13/2026` | 2026-04-13 10:15:00 |
 | `today` / `yesterday` | 2024-02-28 / 2024-02-27, same reference clock |
@@ -106,6 +107,8 @@ Named dates work in either order, with full or abbreviated months and optional o
 | `every 1 month and 2 days` | Calendar interval: 1 month and 2 days |
 | `tomorrow from 5PM to 8PM` | 2024-02-29 17:00:00 to 20:00:00 |
 | `Buy milk, at 17:30!` | 2024-02-28 17:30:00; remainder `Buy milk` |
+
+Both `2nd of March` and `the 2nd of March` work. If you omit the year, the parser uses the local year of the reference instant, even for a past date. In `Call May 2nd March 2027`, the complete date begins at `2nd`, so the name `May` stays in the title. Invalid forms such as `2th of March` and `31st of April at 5pm` return no match. Write `5pm` or `17:00` to specify the time.
 
 For an ambiguous numeric date, choose the field order explicitly:
 
@@ -130,7 +133,7 @@ The parser also recognizes `the first Monday of next month` and the correspondin
 
 The rule starts at day 1 of the next calendar month in the supplied timezone and selects the first requested weekday. For `2024-02-28T10:15:00Z` in UTC, `Pay rent on the first Monday of next month` resolves to `2024-03-04T10:15:00Z` with title `Pay rent`. An explicit `at 5PM` uses `17:00:00`; otherwise the reference clock is retained.
 
-This is a one-off date, not an ordinal recurrence rule. The recognized unsupported forms (`second` through `fifth`, `last`, and numeric ordinals other than `1st`) and `every/each first ... of next month` are rejected rather than reduced to a partial weekday/month match. Other English ordinal wording is outside the supported grammar. New grammar is added as explicit, documented rules with regression tests; arbitrary context-dependent prose is not inferred.
+This rule selects a single date. Only `first` and `1st` are supported for weekday positions. Phrases such as `the second Monday of next month`, `the last Friday of next month` and `every first Monday of next month` return no match. In `2nd of March`, the number gives the day of the month, so the parser accepts it.
 
 ## Result and options
 
