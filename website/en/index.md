@@ -86,7 +86,7 @@ For a **JVM-only project without Android SDK**, use the independent [JVM consume
 ./gradlew -p integration/jvm-consumer run --args='--help' --console=plain
 ```
 
-It needs only JDK 17-21 and resolves the library from Maven Central. The fixed examples cover English/Russian, both range boundaries, timezones and explicit date order. A custom no-match returns a nonzero application status; malformed options produce an actionable error.
+It needs only JDK 17-21 and resolves the library from Maven Central. The demo prints each matched phrase with its UTF-16 range. [Compare two reminders](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/jvm-consumer/README.md#compare-a-deadline-with-a-timed-reminder) that resolve to the same instant and see how `hasExplicitTime` tells you which one includes a time. A custom no-match returns a nonzero application status. Invalid options produce an actionable error.
 
 The [SwiftUI iOS host](https://github.com/Alox1d/dateparser-kotlin/blob/main/integration/ios-app/README.md) adds input, editable title/start/end, explicit confirmation and a session list on top of the same shared Kotlin preview. Open `integration/ios-app/DateParserDemo.xcodeproj` on an Apple Silicon Mac with full Xcode. This source example builds its own local framework from the published Kotlin dependency; it does not add a separately distributed Swift package.
 

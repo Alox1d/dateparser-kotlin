@@ -16,6 +16,29 @@ The examples use the fixed reference instant **`2026-07-03T10:15:00Z`** and prin
 
 Recurring input such as `every 2 days` is displayed as a calendar interval, with its parser output. The application does not calculate a schedule, save reminders, or send notifications. A date without a time inherits the reference clock in the selected timezone. An explicit past date remains in the past.
 
+## Compare a deadline with a timed reminder
+
+At 5pm on December 31 in Los Angeles, these two titles resolve to the same instant. Only one asks for a time.
+
+```sh
+./gradlew -p integration/jvm-consumer run --console=plain \
+  '-PdemoText=Pay rent tomorrow' \
+  -PdemoReference=2027-01-01T01:00:00Z -PdemoTimeZone=America/Los_Angeles
+
+./gradlew -p integration/jvm-consumer run --console=plain \
+  '-PdemoText=Pay rent tomorrow 5pm' \
+  -PdemoReference=2027-01-01T01:00:00Z -PdemoTimeZone=America/Los_Angeles
+```
+
+| Title | `hasExplicitTime` | Matched text (inclusive UTF-16 indices) |
+| --- | --- | --- |
+| Pay rent tomorrow | `false` | `[9..16] tomorrow` |
+| Pay rent tomorrow 5pm | `true` | `[9..20] tomorrow 5pm` |
+
+Both give a local deadline of **January 1, 2027**. The second explicitly requests 17:00, which is already January 2 in UTC (`2027-01-02T01:00:00Z`). Keep the local date for the deadline. For a single, non-repeating task, check `hasExplicitTime` before suggesting an alarm.
+
+The demo calls `parseDetailed()` and prints each matching range separately. In `📅 Call TOMORROW Ana at 08:15am`, the ranges cover `TOMORROW` and `at 08:15am`. An editor can highlight both while leaving `Ana` untouched. Reparse after edits so the offsets refer to the current text.
+
 ## Try your own text
 
 From February 28 in a leap year, `Log in tomorrow` keeps `Log in` as the title and resolves to February 29 at 10:15 UTC.
