@@ -126,29 +126,18 @@ internal object EnglishGrammar {
 
     private val rangeOpening = Regex("(?<!\\S)\\(?(?:from|с)\\s+", ignoreCase)
     private val rangeDivider = Regex("\\s+(?:to|until|до)\\s+$", ignoreCase)
-    private val rangeStartClock = Regex(
-        "\\s+(?:(?:at|в)\\s+)?(?:\\(\\s*)?" +
-            "(?:\\d{1,2}(?::\\d{1,2}){0,2}\\s*[ap]\\.?m\\.?|\\d{1,2}:\\d{2}(?::\\d{1,2})?)(?:\\s*\\))?$",
-        ignoreCase
-    )
 
-    private fun rangeStartYear(text: String, dateStart: Int, dateOrder: DateOrder?): Int? {
+    private fun rangeStart(text: String, dateStart: Int): String? {
         val prefix = text.substring(0, dateStart)
         val divider = rangeDivider.find(prefix) ?: return null
         val beforeDivider = prefix.substring(0, divider.range.first)
         val opening = rangeOpening.findAll(beforeDivider).lastOrNull() ?: return null
-        val startDate = rangeStartClock.replace(beforeDivider.substring(opening.range.last + 1), "").trim()
-        val year = dottedDate.matchEntire(startDate)?.groups?.get(3)
-            ?: isoDate.matchEntire(startDate)?.groups?.get(1)
-            ?: slashDate.matchEntire(startDate)?.groups?.get(if (dateOrder == DateOrder.YMD) 1 else 3)
-            ?: dayFirst.matchEntire(startDate)?.groups?.lastOrNull()
-            ?: monthFirst.matchEntire(startDate)?.groups?.lastOrNull()
-        return year?.value?.toIntOrNull()
+        return beforeDivider.substring(opening.range.last + 1).trim()
     }
 
     fun normalize(
         text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1),
-        source: MatchSource? = null
+        source: MatchSource? = null, resolveStartYear: (String) -> Int? = { null }
     ): String {
         // A comma-marked signed or abbreviated year cannot fall back to the reference year.
         if (invalidCommaNamedYear.containsMatchIn(text)) return REJECTED
@@ -182,7 +171,7 @@ internal object EnglishGrammar {
             val day = dayText.toIntOrNull()
             val year = when {
                 yearText.isNotEmpty() -> yearText.toIntOrNull()
-                source != null -> rangeStartYear(source, dateStart, dateOrder) ?: referenceYear
+                source != null -> rangeStart(source, dateStart)?.let(resolveStartYear) ?: referenceYear
                 else -> referenceYear
             }
             val suffix = when {

@@ -108,6 +108,24 @@ class DateParserTest {
         assertEquals(LocalDate(2028, 2, 29), leap.endDate?.date)
     }
 
+    @Test fun rangeEndUsesStartYearAfterMidnightCarry() {
+        val reference = Instant.parse("2028-03-10T10:15:00Z")
+        val start = "from 31.12.2027 at 24:30 to "
+        for ((end, expected) in listOf(
+            "29 February" to LocalDateTime(2028, 2, 29, 0, 30),
+            "29/02" to LocalDateTime(2028, 2, 29, 0, 30),
+            "Saturday 1 January at 10:00" to LocalDateTime(2028, 1, 1, 10, 0),
+            "Monday 1 January 2029 at 10:00" to LocalDateTime(2029, 1, 1, 10, 0)
+        )) {
+            val text = start + end
+            assertEquals(expected, parser.parse(text, reference, utc).single().endDate, text)
+            assertEquals(expected, parser.parseDetailed(text, reference, utc).single().match.endDate, text)
+        }
+        val invalid = start + "Friday 1 January at 10:00"
+        assertTrue(parser.parse(invalid, reference, utc).isEmpty())
+        assertTrue(parser.parseDetailed(invalid, reference, utc).isEmpty())
+    }
+
     @Test fun namedAndSlashLeapRangeEndsInheritTheStartYear() {
         val nonLeap = Instant.parse("2026-03-10T10:15:00Z")
         for (text in listOf(

@@ -108,7 +108,12 @@ public class DateParser(private val clock: Clock = Clock.System) {
         if (text.isBlank()) return emptyList()
         val localReference = reference.toLocalDateTime(timeZone)
         val separatedText = unicodeSpaceSeparators.replace(text, " ")
-        val normalized = EnglishGrammar.normalize(separatedText, dateOrder, localReference.date, source)
+        val normalized = EnglishGrammar.normalize(separatedText, dateOrder, localReference.date, source) { start ->
+            // Resolve the isolated start with its clock: 24:30 on December 31 changes the inherited year.
+            parseNormalized(start, reference, timeZone, options, dateOrder) { match, _ ->
+                match.targetDate.year
+            }.singleOrNull()
+        }
         if (normalized == EnglishGrammar.REJECTED) return emptyList()
         return try {
             val fields = ParseEngine(localReference).parseDate(normalized, options.errorLimit, options.minimumPrevalence, source)
