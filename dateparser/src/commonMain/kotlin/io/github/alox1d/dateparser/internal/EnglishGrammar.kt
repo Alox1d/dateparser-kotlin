@@ -132,16 +132,18 @@ internal object EnglishGrammar {
         ignoreCase
     )
 
-    private fun followsAnExplicitRangeStart(text: String, dateStart: Int): Boolean {
+    private fun rangeStartYear(text: String, dateStart: Int, dateOrder: DateOrder?): Int? {
         val prefix = text.substring(0, dateStart)
-        val divider = rangeDivider.find(prefix) ?: return false
+        val divider = rangeDivider.find(prefix) ?: return null
         val beforeDivider = prefix.substring(0, divider.range.first)
-        val opening = rangeOpening.findAll(beforeDivider).lastOrNull() ?: return false
+        val opening = rangeOpening.findAll(beforeDivider).lastOrNull() ?: return null
         val startDate = rangeStartClock.replace(beforeDivider.substring(opening.range.last + 1), "").trim()
-        return dottedDate.matches(startDate) || isoDate.matches(startDate) ||
-            slashDate.matchEntire(startDate)?.groups?.get(3) != null ||
-            dayFirst.matchEntire(startDate)?.groups?.lastOrNull() != null ||
-            monthFirst.matchEntire(startDate)?.groups?.lastOrNull() != null
+        val year = dottedDate.matchEntire(startDate)?.groups?.get(3)
+            ?: isoDate.matchEntire(startDate)?.groups?.get(1)
+            ?: slashDate.matchEntire(startDate)?.groups?.get(if (dateOrder == DateOrder.YMD) 1 else 3)
+            ?: dayFirst.matchEntire(startDate)?.groups?.lastOrNull()
+            ?: monthFirst.matchEntire(startDate)?.groups?.lastOrNull()
+        return year?.value?.toIntOrNull()
     }
 
     fun normalize(
@@ -178,7 +180,11 @@ internal object EnglishGrammar {
             source: String? = null, dateStart: Int = 0
         ): String {
             val day = dayText.toIntOrNull()
-            val year = if (yearText.isEmpty()) referenceYear else yearText.toIntOrNull()
+            val year = when {
+                yearText.isNotEmpty() -> yearText.toIntOrNull()
+                source != null -> rangeStartYear(source, dateStart, dateOrder) ?: referenceYear
+                else -> referenceYear
+            }
             val suffix = when {
                 day == null -> ""
                 day % 100 in 11..13 -> "th"
@@ -193,16 +199,8 @@ internal object EnglishGrammar {
                 return REJECTED
             }
             val localDate = runCatching { LocalDate(year, month, day) }.getOrNull()
-            if (localDate == null) {
-                // The range's resolved start supplies the omitted leap year.
-                val inheritsYear = day == 29 && month == 2 && yearText.isEmpty() && namedWeekday.isEmpty() &&
-                    source != null && followsAnExplicitRangeStart(source, dateStart)
-                if (!inheritsYear) {
-                    rejected = true
-                    return REJECTED
-                }
-            }
-            if (namedWeekday.isNotEmpty() && localDate?.dayOfWeek != DayOfWeek.valueOf(namedWeekday.uppercase())) {
+            if (localDate == null ||
+                namedWeekday.isNotEmpty() && localDate.dayOfWeek != DayOfWeek.valueOf(namedWeekday.uppercase())) {
                 rejected = true
                 return REJECTED
             }

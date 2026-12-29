@@ -93,6 +93,21 @@ class DateParserTest {
         assertTrue(parser.parse("from 28.02.2026 to 29.02", nonLeap, utc).isEmpty())
     }
 
+    @Test fun rangeEndWeekdayUsesTheYearOfTheStart() {
+        val reference = Instant.parse("2026-03-10T10:15:00Z")
+        for (start in listOf("1 March 2027", "March 1 2027", "2027-03-01", "01.03.2027", "01/03/2027")) {
+            val valid = "from $start to Tuesday 2 March"
+            val match = parser.parse(valid, DateOrder.DMY, reference, utc).single()
+            assertEquals(LocalDate(2027, 3, 2), match.endDate?.date, valid)
+            val invalid = "from $start to Monday 2 March"
+            assertTrue(parser.parse(invalid, DateOrder.DMY, reference, utc).isEmpty(), invalid)
+        }
+        val ymd = parser.parse("from 2027/03/01 to Tuesday 2 March", DateOrder.YMD, reference, utc).single()
+        assertEquals(LocalDate(2027, 3, 2), ymd.endDate?.date)
+        val leap = parser.parse("from 28 February 2028 to Tuesday 29 February", reference, utc).single()
+        assertEquals(LocalDate(2028, 2, 29), leap.endDate?.date)
+    }
+
     @Test fun namedAndSlashLeapRangeEndsInheritTheStartYear() {
         val nonLeap = Instant.parse("2026-03-10T10:15:00Z")
         for (text in listOf(
