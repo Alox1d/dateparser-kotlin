@@ -44,7 +44,10 @@ class EnglishOrdinalDateTest {
 
     @Test fun aNameCannotConsumeTheDayOfAnAlreadyRecognizedDate() {
         for (name in listOf("May", "June", "April")) {
-            for (date in listOf("2nd March 2027", "2nd of March 2027", "on the 2nd of March 2027", "2 March 2027", "2.03.2027")) {
+            for (date in listOf(
+                "2nd March 2027", "2nd of March 2027", "on the 2nd of March 2027", "2 March 2027",
+                "2.03.2027", "2027-03-02"
+            )) {
                 val text = "Call $name $date at 5pm"
                 val result = details(text).single()
                 assertEquals(LocalDateTime(2027, 3, 2, 17, 0), result.match.targetDate, text)
@@ -53,6 +56,24 @@ class EnglishOrdinalDateTest {
             }
         }
         assertEquals(LocalDate(2027, 5, 2), details("Call May 2nd 2027").single().match.targetDate.date)
+    }
+
+    @Test fun aNameBeforeASlashDateIsPartOfTheTitle() {
+        val result = details("Call May 13/04/2027 at 5pm").single()
+        assertEquals(Instant.parse("2027-04-13T17:00:00Z"), result.match.instant)
+        assertEquals("Call May", result.match.remainingText)
+        assertTrue(details("Call May 03/04/2027 at 5pm").isEmpty())
+    }
+
+    @Test fun aNameBeforeAClockIsPartOfTheTitle() {
+        for (clock in listOf("5:30pm", "17:30")) {
+            val text = "Call May $clock"
+            val result = details(text).single()
+            assertEquals(Instant.parse("2026-11-27T17:30:00Z"), result.match.instant, text)
+            assertEquals("Call May", result.match.remainingText, text)
+            assertEquals(clock, text.substring(result.matchedRanges.single()), text)
+            assertFalse(result.hasExplicitDate)
+        }
     }
 
     @Test fun invalidOrdinalsAndYearsDoNotLeaveJustTheClock() {

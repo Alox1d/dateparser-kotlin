@@ -30,7 +30,8 @@ internal object EnglishGrammar {
     // Keep the year prefix of a separate ISO or YMD slash date.
     private const val namedYear = "(?:\\s*,?\\s*(\\d{4,})(?![-/]\\d))?"
     private val monthFirst = Regex(
-        "$start$namedPrefix($months)\\.?\\s*(?!$normalizedDate$end)([+-]?\\d+)($ordinalSuffix)?$namedYear$end",
+        "$start$namedPrefix($months)\\.?\\s*(?!$normalizedDate$end|\\d+[/:]\\d|\\d{4,}-\\d+-\\d)" +
+            "([+-]?\\d+)($ordinalSuffix)?$namedYear$end",
         ignoreCase
     )
     private val dayFirst = Regex(
