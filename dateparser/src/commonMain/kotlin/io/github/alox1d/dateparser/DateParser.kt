@@ -88,13 +88,19 @@ public class DateParser(private val clock: Clock = Clock.System) {
         options: ParseOptions,
         dateOrder: DateOrder?
     ): List<DetailedDateMatch> =
-        parseNormalized(text, reference, timeZone, options, dateOrder, MatchSource(text)) { match, parsed ->
-            DetailedDateMatch(
-                match, parsed.matchedRanges,
-                parsed.target_date.suppliedDate || parsed.max_date.suppliedDate,
-                parsed.target_date.suppliedTime || parsed.max_date.suppliedTime
-            )
+        parseNormalized(text, reference, timeZone, options, dateOrder, MatchSource(text), ::detailedMatch)
+
+    /** Opt-in draft. A rejected Spanish phrase must never reach the default clock rules. */
+    internal fun parseSpanishDetailed(text: String, reference: Instant, timeZone: TimeZone): List<DetailedDateMatch> =
+        resolveMatches(reference, timeZone, reference.toLocalDateTime(timeZone), ::detailedMatch) {
+            listOfNotNull(SpanishRecognizer.recognize(text))
         }
+
+    private fun detailedMatch(match: DateMatch, parsed: ParsedDate) = DetailedDateMatch(
+        match, parsed.matchedRanges,
+        parsed.target_date.suppliedDate || parsed.max_date.suppliedDate,
+        parsed.target_date.suppliedTime || parsed.max_date.suppliedTime
+    )
 
     private fun <T> parseNormalized(
         text: String,
@@ -110,9 +116,20 @@ public class DateParser(private val clock: Clock = Clock.System) {
         val separatedText = unicodeSpaceSeparators.replace(text, " ")
         val normalized = EnglishGrammar.normalize(separatedText, dateOrder, localReference.date, source)
         if (normalized == EnglishGrammar.REJECTED) return emptyList()
+        return resolveMatches(reference, timeZone, localReference, result) {
+            ParseEngine(localReference).parseDate(normalized, options.errorLimit, options.minimumPrevalence, source)
+        }
+    }
+
+    private fun <T> resolveMatches(
+        reference: Instant,
+        timeZone: TimeZone,
+        localReference: LocalDateTime,
+        result: (DateMatch, ParsedDate) -> T,
+        recognize: () -> List<ParsedDate>
+    ): List<T> {
         return try {
-            val fields = ParseEngine(localReference).parseDate(normalized, options.errorLimit, options.minimumPrevalence, source)
-            fields.mapNotNull { parsed ->
+            recognize().mapNotNull { parsed ->
                 if (!validExplicitDate(parsed.target_date, localReference)) return@mapNotNull null
                 val recurrence = parsed.period_time.takeIf { it.hasFields() }?.toPeriod()
                 if (recurrence != null && !parsed.period_time.isPositivePeriod()) return@mapNotNull null
