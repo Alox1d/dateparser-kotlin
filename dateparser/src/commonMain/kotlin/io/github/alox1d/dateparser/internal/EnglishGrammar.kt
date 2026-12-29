@@ -50,7 +50,9 @@ internal object EnglishGrammar {
     private val slashDate = Regex("$start(\\d{1,6})/(\\d{1,3})(?:/(\\d{1,6}))?$end")
     private val isoDate = Regex("$start(\\d{4,})-(\\d{1,3})-(\\d{1,3})$end")
     private val numericCandidate = Regex("$start[+-]?\\d+(?:[/:-]\\d+)+$end")
-    private val amPmCandidate = Regex("$start[+−-]?\\d+(?::\\d*)*\\s*[ap]\\.?m\\.?$end", ignoreCase)
+    private val meridiem = "[ap]\\.?m\\.?$end"
+    private val spacedMeridiem = Regex("\\s+$meridiem", ignoreCase)
+    private val amPmCandidate = Regex("$start[+−-]?\\d+(?::\\d*)*\\s*$meridiem", ignoreCase)
     private val amPm = Regex("$start(\\d{1,3})(?::(\\d{1,3}))?(?::(\\d{1,3}))?\\s*([ap])\\.?m\\.?$end", ignoreCase)
     // Validate complete numeric colon clocks next to recognized date/time cues.
     // The legacy 24:30 rollover remains supported.
@@ -125,7 +127,24 @@ internal object EnglishGrammar {
     )
 
     private val rangeOpening = Regex("(?<!\\S)\\(?(?:from|с)\\s+", ignoreCase)
-    private val rangeDivider = Regex("\\s+(?:to|until|до)\\s+$", ignoreCase)
+    private val rangeLink = Regex("\\s+(?:to|until|до)\\s+", ignoreCase)
+    private val rangeDivider = Regex("${rangeLink.pattern}$", ignoreCase)
+
+    // Check clock shapes before the AM/PM rewrite, including e.g. "(8 pm)" and "17.30".
+    private val otherClock = "(?:${amPm.pattern}|(?:[01]?\\d|2[0-4])\\.[0-5]\\d(?!\\.\\d)$end)"
+    private val endpointForms = listOf(
+        monthFirst, isoDate, slashDate, Regex(rangeEndpoint, ignoreCase),
+        Regex("(?:(?:at|в)\\s+)?(?:\\(\\s*$otherClock\\s*\\)|$otherClock)", ignoreCase)
+    )
+
+    // "From Sam to May" can be a title. Require a date or time on the other side of the divider.
+    private fun isRangeEndpoint(text: String, start: Int, after: Int): Boolean {
+        val left = rangeStart(text, start)
+        if (left != null && endpointForms.any { it.matchesAt(left, 0) }) return true
+        val link = rangeLink.matchAt(text, after) ?: return false
+        val opening = rangeOpening.findAll(text.substring(0, start)).lastOrNull() ?: return false
+        return opening.range.last + 1 == start && endpointForms.any { it.matchesAt(text, link.range.last + 1) }
+    }
 
     private fun rangeStart(text: String, dateStart: Int): String? {
         val prefix = text.substring(0, dateStart)
@@ -217,8 +236,9 @@ internal object EnglishGrammar {
         if (rejected) return REJECTED
         var result = dayFirst.rewrite(text, source?.newPass()) { m ->
             val (weekday, day, suffix, of, name, year) = m.destructured
-            if (year.length > 4 || (of.isNotEmpty() && year.isEmpty() &&
-                    incompleteOrdinalYear.matchesAt(text, m.range.last + 1))) {
+            val after = m.range.last + 1
+            if (year.length > 4 || spacedMeridiem.matchesAt(text, after) ||
+                (of.isNotEmpty() && year.isEmpty() && incompleteOrdinalYear.matchesAt(text, after))) {
                 rejected = true
                 REJECTED
             } else date(day, month(name), year, suffix, weekday, text, m.range.first)
@@ -227,8 +247,16 @@ internal object EnglishGrammar {
         val ordinalRanges = firstWeekdayNextMonth.findAll(result).map { it.range }.toList()
         result = monthFirst.rewrite(result, source?.newPass()) { m ->
             val (weekday, name, day, suffix, year) = m.destructured
-            if (ordinalRanges.any { it.first <= m.range.last && m.range.first <= it.last }) m.value
-            else if (year.length > 4) {
+            if (ordinalRanges.any { it.first <= m.range.last && m.range.first <= it.last }) return@rewrite m.value
+            // Leave "Call May 7 pm" for the clock pass. Rewriting it as "7.05 pm" would read 05 as the hour.
+            val marker = spacedMeridiem.matchAt(result, m.range.last + 1)
+            if (marker != null && weekday.isEmpty() && suffix.isEmpty() && year.isEmpty() &&
+                amPm.matchesAt(result, m.range.last + 1 - day.length) &&
+                !isRangeEndpoint(result, m.range.first, marker.range.last + 1)) {
+                return@rewrite m.value
+            }
+            // A weekday or a range binds the day to the month. A trailing AM/PM then has no hour.
+            if (marker != null || year.length > 4) {
                 rejected = true
                 REJECTED
             } else date(day, month(name), year, suffix, weekday, result, m.range.first)
