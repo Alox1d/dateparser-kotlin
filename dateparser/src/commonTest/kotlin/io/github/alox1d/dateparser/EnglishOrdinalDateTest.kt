@@ -76,6 +76,94 @@ class EnglishOrdinalDateTest {
         }
     }
 
+    @Test fun aNameBeforeASpacedAmPmClockStaysInTheTitle() {
+        for ((clock, expected) in listOf(
+            "7 pm" to "2026-11-27T19:00:00Z",
+            "9 A.M." to "2026-11-27T09:00:00Z",
+            "12\u00a0am" to "2026-11-27T00:00:00Z",
+            "12 pM" to "2026-11-27T12:00:00Z"
+        )) {
+            val text = "Call May $clock"
+            val result = details(text).single()
+            assertEquals(Instant.parse(expected), result.match.instant, text)
+            assertEquals("Call May", result.match.remainingText, text)
+            assertEquals(listOf(9..text.lastIndex), result.matchedRanges, text)
+            assertFalse(result.hasExplicitDate, text)
+            assertTrue(result.hasExplicitTime, text)
+        }
+        for (invalid in listOf("0 am", "13 pm")) {
+            assertTrue(details("Call May $invalid").isEmpty(), invalid)
+        }
+    }
+
+    @Test fun aNameBetweenTheDateAndClockKeepsBothSourceRanges() {
+        val result = details("📅 Call tomorrow May 7\u202fpm").single()
+        assertEquals(Instant.parse("2026-11-28T19:00:00Z"), result.match.instant)
+        assertEquals("📅 Call May", result.match.remainingText)
+        assertEquals(listOf(8..15, 21..24), result.matchedRanges)
+        assertTrue(result.hasExplicitDate && result.hasExplicitTime)
+    }
+
+    @Test fun aSeparateClockOrLongerWordDoesNotHideTheCalendarDay() {
+        for (text in listOf("May 7 8 pm", "May 7 at 8 pm", "7 May 8 pm")) {
+            val result = details(text).single()
+            assertEquals(LocalDateTime(2026, 5, 7, 20, 0), result.match.targetDate, text)
+            assertTrue(result.hasExplicitDate && result.hasExplicitTime, text)
+        }
+        val result = details("May 7 PMO meeting").single()
+        assertEquals(LocalDate(2026, 5, 7), result.match.targetDate.date)
+        assertEquals("PMO meeting", result.match.remainingText)
+        assertTrue(result.hasExplicitDate && !result.hasExplicitTime)
+    }
+
+    @Test fun aMeridiemCannotTurnAnInvalidNamedDateIntoAnotherMatch() {
+        for (text in listOf("February30 pm tomorrow", "Friday May 7 PM meeting")) {
+            assertTrue(details(text).isEmpty(), text)
+        }
+    }
+
+    @Test fun aCalendarMonthCannotSupplyTheHourForALoneMeridiem() {
+        for (text in listOf("7 May PM", "7th of May P.M.", "May 7th PM")) {
+            assertTrue(details(text).isEmpty(), text)
+        }
+    }
+
+    @Test fun fromAndToInATitleDoNotMakeNamesIntoRangeEndpoints() {
+        for ((text, title) in listOf(
+            "Send from Sam to May 7 pm" to "Send from Sam to May",
+            "Send from May 7 pm to Sam" to "Send from May to Sam"
+        )) {
+            val result = details(text).single()
+            assertEquals(Instant.parse("2026-11-27T19:00:00Z"), result.match.instant, text)
+            assertEquals(title, result.match.remainingText, text)
+            assertEquals("7 pm", text.substring(result.matchedRanges.single()), text)
+            assertNull(result.match.endDate, text)
+        }
+    }
+
+    @Test fun aClockRangeAfterANameCanCrossMidnight() {
+        val result = details("Call May 11 pm until 1 am").single()
+        assertEquals(Instant.parse("2026-11-27T23:00:00Z"), result.match.instant)
+        assertEquals(Instant.parse("2026-11-28T01:00:00Z"), result.match.endInstant)
+        assertEquals("Call May", result.match.remainingText)
+        assertEquals(listOf(9..24), result.matchedRanges)
+        assertTrue(!result.hasExplicitDate && result.hasExplicitTime)
+    }
+
+    @Test fun anAmbiguousMeridiemCannotLeaveAPartialCalendarRange() {
+        for (text in listOf(
+            "from May 4 to May 7 PM", "from May 7 pm until May 9",
+            "from 4 May to May 7 PM", "from May 7 pm to 8 pm",
+            "from 17.30 to May 7 pm", "from May 7 pm to 17.30",
+            "from (8 pm) to May 7 pm", "from May 7 pm to (8 pm)"
+        )) {
+            assertTrue(details(text).isEmpty(), text)
+        }
+        val range = details("from May 4 to May 7 8 pm").single()
+        assertEquals(LocalDateTime(2026, 5, 4, 14, 0), range.match.targetDate)
+        assertEquals(LocalDateTime(2026, 5, 7, 20, 0), range.match.endDate)
+    }
+
     @Test fun invalidOrdinalsAndYearsDoNotLeaveJustTheClock() {
         for (date in listOf(
             "31st of April", "29th of February", "2th of March", "11st of March", "0th of March",
