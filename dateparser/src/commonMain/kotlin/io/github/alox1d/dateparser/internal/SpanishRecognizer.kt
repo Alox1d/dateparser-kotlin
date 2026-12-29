@@ -12,18 +12,20 @@ internal object SpanishRecognizer {
         RegexOption.IGNORE_CASE
     )
     private val elapsed = Regex("${boundary}en${space}24${space}horas$", RegexOption.IGNORE_CASE)
-    private val ambiguousPrefix = Regex("$boundary(?:la|de|esta|cada)$", RegexOption.IGNORE_CASE)
+    private val ambiguousPrefix = Regex("$boundary(?:la|de)$", RegexOption.IGNORE_CASE)
+    private val morningPrefix = Regex("$boundary(?:esta|cada)$", RegexOption.IGNORE_CASE)
 
     fun recognize(text: String): ParsedDate? {
         val input = text.trimEnd()
         val date = day.find(input)
         val phrase = date ?: elapsed.find(input) ?: return null
         val title = input.substring(0, phrase.range.first).trim()
-        if (date != null && ambiguousPrefix.containsMatchIn(title)) return null
 
         val fields = TimeList()
         val period = if (date != null) {
             val (pasado, hour, minute) = date.destructured
+            if (ambiguousPrefix.containsMatchIn(title)) return null
+            if (pasado.isEmpty() && morningPrefix.containsMatchIn(title)) return null
             fields.suppliedDate = true
             fields.suppliedTime = hour.isNotEmpty()
             fields.fixedHours = hour.toIntOrNull()

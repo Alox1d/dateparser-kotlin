@@ -51,9 +51,22 @@ class SpanishRecognizerTest {
         }
     }
 
+    @Test fun pasadoMananaKeepsEstaInTheTitle() {
+        fun checkReminder(text: String, range: IntRange, expected: String) {
+            val result = parser.parseSpanishDetailed(text, reference, zone).single()
+            assertEquals("Comprar esta", result.match.remainingText)
+            assertEquals(listOf(range), result.matchedRanges)
+            assertEquals(Instant.parse(expected), result.match.instant)
+        }
+
+        checkReminder("Comprar esta pasado mañana", 13..25, "2026-12-18T11:15:00Z")
+        checkReminder("Comprar esta pasado mañana a las 09:00", 13..37, "2026-12-18T12:00:00Z")
+    }
+
     @Test fun ambiguousOrIncompletePhrasesNeverYieldAPartialMatch() {
         for (text in listOf(
             "por la mañana", "Leer el informe de mañana", "por la mañana a las 09:00",
+            "por la pasado mañana", "Leer el informe de pasado mañana",
             "Llamar esta mañana a las 09:00", "Pasear cada mañana",
             "mañanas", "09:00", "mañana a las", "mañana a las 24:00",
             "mañana a las 09:60", "mañana a las 9:5", "pasado mañana a las 09:00:30"
