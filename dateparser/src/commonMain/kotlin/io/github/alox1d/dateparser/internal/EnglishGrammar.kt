@@ -30,7 +30,8 @@ internal object EnglishGrammar {
     // Keep the year prefix of a separate ISO or YMD slash date.
     private const val namedYear = "(?:\\s*,?\\s*(\\d{4,})(?![-/]\\d))?"
     private val monthFirst = Regex(
-        "$start$namedPrefix($months)\\.?\\s*(?!$normalizedDate$end)([+-]?\\d+)($ordinalSuffix)?$namedYear$end",
+        "$start$namedPrefix($months)\\.?\\s*(?!$normalizedDate$end|\\d+[/:]\\d|\\d{4,}-\\d+-\\d)" +
+            "([+-]?\\d+)($ordinalSuffix)?$namedYear$end",
         ignoreCase
     )
     private val dayFirst = Regex(
@@ -125,27 +126,18 @@ internal object EnglishGrammar {
 
     private val rangeOpening = Regex("(?<!\\S)\\(?(?:from|с)\\s+", ignoreCase)
     private val rangeDivider = Regex("\\s+(?:to|until|до)\\s+$", ignoreCase)
-    private val rangeStartClock = Regex(
-        "\\s+(?:(?:at|в)\\s+)?(?:\\(\\s*)?" +
-            "(?:\\d{1,2}(?::\\d{1,2}){0,2}\\s*[ap]\\.?m\\.?|\\d{1,2}:\\d{2}(?::\\d{1,2})?)(?:\\s*\\))?$",
-        ignoreCase
-    )
 
-    private fun followsAnExplicitRangeStart(text: String, dateStart: Int): Boolean {
+    private fun rangeStart(text: String, dateStart: Int): String? {
         val prefix = text.substring(0, dateStart)
-        val divider = rangeDivider.find(prefix) ?: return false
+        val divider = rangeDivider.find(prefix) ?: return null
         val beforeDivider = prefix.substring(0, divider.range.first)
-        val opening = rangeOpening.findAll(beforeDivider).lastOrNull() ?: return false
-        val startDate = rangeStartClock.replace(beforeDivider.substring(opening.range.last + 1), "").trim()
-        return dottedDate.matches(startDate) || isoDate.matches(startDate) ||
-            slashDate.matchEntire(startDate)?.groups?.get(3) != null ||
-            dayFirst.matchEntire(startDate)?.groups?.lastOrNull() != null ||
-            monthFirst.matchEntire(startDate)?.groups?.lastOrNull() != null
+        val opening = rangeOpening.findAll(beforeDivider).lastOrNull() ?: return null
+        return beforeDivider.substring(opening.range.last + 1).trim()
     }
 
     fun normalize(
         text: String, dateOrder: DateOrder?, referenceDate: LocalDate = LocalDate(2000, 1, 1),
-        source: MatchSource? = null
+        source: MatchSource? = null, resolveStartYear: (String) -> Int? = { null }
     ): String {
         // A comma-marked signed or abbreviated year cannot fall back to the reference year.
         if (invalidCommaNamedYear.containsMatchIn(text)) return REJECTED
@@ -177,7 +169,11 @@ internal object EnglishGrammar {
             source: String? = null, dateStart: Int = 0
         ): String {
             val day = dayText.toIntOrNull()
-            val year = if (yearText.isEmpty()) referenceYear else yearText.toIntOrNull()
+            val year = when {
+                yearText.isNotEmpty() -> yearText.toIntOrNull()
+                source != null -> rangeStart(source, dateStart)?.let(resolveStartYear) ?: referenceYear
+                else -> referenceYear
+            }
             val suffix = when {
                 day == null -> ""
                 day % 100 in 11..13 -> "th"
@@ -192,16 +188,8 @@ internal object EnglishGrammar {
                 return REJECTED
             }
             val localDate = runCatching { LocalDate(year, month, day) }.getOrNull()
-            if (localDate == null) {
-                // The range's resolved start supplies the omitted leap year.
-                val inheritsYear = day == 29 && month == 2 && yearText.isEmpty() && namedWeekday.isEmpty() &&
-                    source != null && followsAnExplicitRangeStart(source, dateStart)
-                if (!inheritsYear) {
-                    rejected = true
-                    return REJECTED
-                }
-            }
-            if (namedWeekday.isNotEmpty() && localDate?.dayOfWeek != DayOfWeek.valueOf(namedWeekday.uppercase())) {
+            if (localDate == null ||
+                namedWeekday.isNotEmpty() && localDate.dayOfWeek != DayOfWeek.valueOf(namedWeekday.uppercase())) {
                 rejected = true
                 return REJECTED
             }
